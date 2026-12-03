@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Trash2, Plus, Minus, ChevronRight, X, ShoppingBag } from 'lucide-react';
+import { Trash2, Plus, Minus, ChevronRight, X, ShoppingBag, Loader2 } from 'lucide-react';
 import IngredientIcon from '../ui/IngredientIcon';
 import ProductImageFallback from '../ui/ProductImageFallback';
 import { getCartItemUnitPrice, getCartTotal } from '../../utils/cartTotals';
 
 const fmt = (n) => n.toLocaleString('es-CL');
 
-const CartSummary = ({ cartItems, onUpdateQty, onRemove, onEditItem, onCheckout, isOpen, orderingBlocked = false, logoUrl = null, ctaLabel = 'Continuar con mis datos' }) => {
+const CartSummary = ({ cartItems, onUpdateQty, onRemove, onEditItem, onCheckout, isOpen, orderingBlocked = false, logoUrl = null, ctaLabel = 'Continuar con mis datos', submitting = false }) => {
   const [previewImage, setPreviewImage] = useState(null);
   const total = getCartTotal(cartItems);
 
@@ -150,10 +150,16 @@ const CartSummary = ({ cartItems, onUpdateQty, onRemove, onEditItem, onCheckout,
         <div className="max-w-3xl mx-auto flex flex-col items-center">
           <button
             onClick={onCheckout}
-            disabled={orderingBlocked}
+            disabled={orderingBlocked || submitting}
+            aria-busy={submitting || undefined}
             className={`w-full h-16 text-white font-bold rounded-full flex items-center justify-center gap-2 shadow-2xl transition-colors active:scale-[0.98] px-8 text-[17px] tracking-wide ${orderingBlocked ? 'bg-gray-400 cursor-not-allowed' : 'bg-black hover:bg-gray-900'}`}
           >
-            {orderingBlocked ? 'Tienda cerrada temporalmente' : (
+            {orderingBlocked ? 'Tienda cerrada temporalmente' : submitting ? (
+              <>
+                <Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none" strokeWidth={2} aria-hidden="true" />
+                {ctaLabel === 'Agregar a mi pedido' ? 'Agregando productos…' : 'Procesando…'}
+              </>
+            ) : (
               <>
                 {ctaLabel}
                 <ChevronRight className="h-5 w-5" />
