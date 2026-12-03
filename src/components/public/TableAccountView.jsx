@@ -1,6 +1,7 @@
 import React from 'react';
 import { parseBundleLimits } from '../../services/catalogService';
 import { Button } from '@/components/ui/button';
+import { Info } from 'lucide-react';
 
 const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('es-CL');
 
@@ -126,8 +127,9 @@ const TableAccountView = ({
               Pagar cuenta · ${fmt(total)}
             </Button>
           </div>
-          <p className="mt-2 text-center text-[11px] text-gray-400">
-            Paga con tus tarjetas desde Apple Pay o Google Pay, o con cualquier otra tarjeta.
+          <p className="mt-3 flex items-center justify-center gap-2 text-center text-sm text-gray-500">
+            <Info className="h-4 w-4 shrink-0 text-gray-900" strokeWidth={2} aria-hidden="true" />
+            <span>Paga con tus tarjetas desde Apple Pay o Google Pay, o con cualquier otra tarjeta.</span>
           </p>
         </div>
       </div>
