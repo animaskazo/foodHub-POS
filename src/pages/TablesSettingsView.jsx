@@ -8,7 +8,9 @@ import {
   getTableZones, createTableZone, updateTableZone, deleteTableZone, 
   getRestaurantTables, createRestaurantTable, updateRestaurantTable, deleteRestaurantTable, updateTablesBatch 
 } from '../services/tableService';
-import { Plus, Trash2, Pencil as Edit2, Save, X, Users } from 'lucide-react';
+import { Plus, Trash2, Pencil as Edit2, Save, X, Users, QrCode, Printer, Download } from 'lucide-react';
+import { QRCodeCanvas } from 'qrcode.react';
+import { getStoreUrl } from '../utils/tenant';
 import { FullScreenSpinner } from '@/components/ui/Spinner';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -33,6 +35,8 @@ const TablesSettingsView = () => {
   const [confirmDeleteZone, setConfirmDeleteZone] = useState(null);
   const [confirmDeleteTable, setConfirmDeleteTable] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [orgSlug, setOrgSlug] = useState(null);
+  const [qrTableView, setQrTableView] = useState(null);
 
   // Drag state
   const [draggingTable, setDraggingTable] = useState(null);
@@ -47,6 +51,13 @@ const TablesSettingsView = () => {
       setLoading(true);
       const orgId = await getFirstOrganizationId();
       if (!orgId) return;
+
+      const { data: orgData } = await supabase
+        .from('organizations')
+        .select('slug')
+        .eq('id', orgId)
+        .maybeSingle();
+      setOrgSlug(orgData?.slug || null);
 
       const { data: branchData } = await supabase
         .from('branches')
@@ -166,6 +177,35 @@ const TablesSettingsView = () => {
   };
 
   // ── DRAG & DROP ──────────────────────────────────────────
+  // ── QR DE MESA ────────────────────────────────────────────
+  const qrUrl = qrTableView?.qr_token && orgSlug
+    ? `${getStoreUrl(orgSlug)}?mesa=${qrTableView.qr_token}`
+    : null;
+
+  const getQrDataUrl = () => document.getElementById('table-qr-canvas')?.toDataURL('image/png');
+
+  const handleDownloadQr = () => {
+    const dataUrl = getQrDataUrl();
+    if (!dataUrl) return;
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `qr-${qrTableView.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`;
+    a.click();
+  };
+
+  const handlePrintQr = () => {
+    const dataUrl = getQrDataUrl();
+    if (!dataUrl) return;
+    const w = window.open('', '_blank');
+    if (!w) {
+      toast.error('Permite las ventanas emergentes para imprimir');
+      return;
+    }
+    const esc = (v) => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    w.document.write(`<!doctype html><html><head><title>QR ${esc(qrTableView.name)}</title></head><body style="font-family:sans-serif;text-align:center;padding:40px"><h1>${esc(qrTableView.name)}</h1><img src="${dataUrl}" style="width:320px;height:320px" /><p style="font-size:18px">Escanea el código para pedir desde tu mesa</p><script>window.onload=function(){window.print();}</script></body></html>`);
+    w.document.close();
+  };
+
   const activeTables = tables.filter(t => t.zone_id === activeZoneId);
 
   const handleMouseDown = (e, table) => {
@@ -369,6 +409,14 @@ const TablesSettingsView = () => {
                         <IconButton
                           variant="ghost"
                           size="icon"
+                          onClick={() => setQrTableView(t)}
+                          title="Ver código QR"
+                         label="Ver código QR">
+                          <QrCode aria-hidden="true" />
+                        </IconButton>
+                        <IconButton
+                          variant="ghost"
+                          size="icon"
                           onClick={() => { setEditingTable(t); setNewTable({ name: t.name, capacity: t.capacity, shape: t.shape }); }}
                           title="Editar mesa"
                          label="Editar mesa">
@@ -448,6 +496,34 @@ const TablesSettingsView = () => {
 
         </div>
       </div>
+
+      {/* ── Modal: Código QR de la mesa ──────────────────── */}
+      <Modal
+        isOpen={!!qrTableView}
+        onClose={() => setQrTableView(null)}
+        title={`Código QR · ${qrTableView?.name || ''}`}
+        footer={
+          <div className="px-6 py-4 flex items-center justify-end gap-2">
+            <Button variant="outline" size="sm" onClick={handleDownloadQr} disabled={!qrUrl}>
+              <Download className="h-4 w-4" /> Descargar PNG
+            </Button>
+            <Button size="sm" onClick={handlePrintQr} disabled={!qrUrl}>
+              <Printer className="h-4 w-4" /> Imprimir
+            </Button>
+          </div>
+        }
+      >
+        <div className="p-6 flex flex-col items-center gap-4">
+          {qrUrl ? (
+            <>
+              <QRCodeCanvas id="table-qr-canvas" value={qrUrl} size={256} level="M" includeMargin />
+              <p className="text-xs text-gray-500 break-all text-center">{qrUrl}</p>
+            </>
+          ) : (
+            <p className="text-sm text-gray-500 text-center">Configura el slug de tu tienda en Ajustes para generar los códigos QR.</p>
+          )}
+        </div>
+      </Modal>
 
       {/* ── Modal: Eliminar zona ─────────────────────────── */}
       <Modal
