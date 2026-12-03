@@ -86,7 +86,7 @@ serve(async (req) => {
     const appBaseUrl = (returnOrigin || Deno.env.get("APP_URL") || "https://food-admin.digital-solutions.work").replace(/\/$/, "");
     const basePath = slug ? `${appBaseUrl}/order/${slug}` : appBaseUrl;
     const validReturnUrl = `${basePath}?mesa=${token}&accountPayment=${accountPayment.id}&payment=klap`;
-    const cancelUrl = `${basePath}?mesa=${token}&status=cancelled`;
+    const cancelUrl = `${basePath}?mesa=${token}&accountPayment=${accountPayment.id}&status=cancelled`;
 
     // ── API key de la organización ───────────────────────────────────────────
     let apiKey = Deno.env.get("KLAP_API_KEY") || "mKaTZ4yBm3rVFapqNctziKCvXsjD6fDO";

@@ -88,28 +88,33 @@ const OrderView = () => {
   const [account, setAccount] = useState(null);
   const [showAccount, setShowAccount] = useState(true);
   const [payingAccount, setPayingAccount] = useState(false);
+  // Al volver de Klap se consulta más seguido hasta conocer el resultado del cobro
+  const accountPaymentParam = new URLSearchParams(window.location.search).get('accountPayment');
   useEffect(() => {
     if (!qrTable || !qrTokenParam) return;
     let active = true;
     const load = async () => {
-      const data = await getTableAccount(qrTokenParam);
+      const data = await getTableAccount(qrTokenParam, accountPaymentParam);
       if (active) setAccount(data);
     };
     load();
-    const id = setInterval(load, 15000);
+    const id = setInterval(load, accountPaymentParam ? 5000 : 15000);
     return () => { active = false; clearInterval(id); };
-  }, [qrTable?.id, qrTokenParam]);
+  }, [qrTable?.id, qrTokenParam, accountPaymentParam]);
 
   const hasAccount = !!qrTable && !!account?.orders?.length;
-  const accountReturn = searchParams.get('accountPayment');
+  const accountReturn = accountPaymentParam;
   const accountCancelled = !!qrTokenParam && searchParams.get('status') === 'cancelled';
+  const accountPaymentStatus = account?.account_payment_status || null;
   let accountNotice = null;
-  if (accountCancelled) {
+  if (accountReturn && account && (accountPaymentStatus === 'paid' || (!hasAccount && accountPaymentStatus !== 'failed'))) {
+    accountNotice = '¡Pago recibido! Gracias por tu visita.';
+  } else if (accountReturn && accountPaymentStatus === 'failed') {
+    accountNotice = 'El pago fue rechazado y no se realizó ningún cargo. Puedes intentarlo de nuevo.';
+  } else if (accountCancelled) {
     accountNotice = 'El pago de la cuenta fue cancelado. Puedes intentarlo de nuevo.';
   } else if (accountReturn && account) {
-    accountNotice = hasAccount
-      ? 'Estamos confirmando tu pago. La cuenta se actualizará en unos segundos.'
-      : '¡Pago recibido! Gracias por tu visita.';
+    accountNotice = 'Estamos confirmando tu pago. La cuenta se actualizará en unos segundos.';
   }
 
   // Con cuenta abierta, los productos del carrito se suman al pedido sin pasar por pago
@@ -129,7 +134,7 @@ const OrderView = () => {
       setStep(1);
       setAppendNotice(`Productos agregados al pedido #${appended.order_number}.`);
       setTimeout(() => setAppendNotice(null), 5000);
-      const data = await getTableAccount(qrTokenParam);
+      const data = await getTableAccount(qrTokenParam, accountPaymentParam);
       setAccount(data);
     } catch (err) {
       alert('No se pudieron agregar los productos. ' + (err.message || ''));

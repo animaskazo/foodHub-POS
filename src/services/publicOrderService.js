@@ -639,10 +639,13 @@ const getActiveTableForOrg = async (tableId, organizationId) => {
 };
 
 // Cuenta abierta de la mesa (sin datos personales), vía función de base de datos
-export const getTableAccount = async (token) => {
+export const getTableAccount = async (token, accountPaymentId = null) => {
   const clean = String(token || '').trim();
   if (!clean) return null;
-  const { data, error } = await supabase.rpc('get_table_account', { p_token: clean });
+  const { data, error } = await supabase.rpc('get_table_account', {
+    p_token: clean,
+    p_account_payment: accountPaymentId || null,
+  });
   if (error) {
     console.error('[QR mesa] Error leyendo la cuenta:', error);
     return null;
