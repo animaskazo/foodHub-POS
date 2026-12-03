@@ -282,7 +282,7 @@ export const createPublicOrder = async ({
   const baseOrderPayload = {
     organization_id: organizationId,
     branch_id: branch.id,
-    order_type: 'online',
+    order_type: tableId ? 'table' : 'online',
     status: status || (scheduledAt ? 'scheduled' : 'confirmed'),
     scheduled_at: scheduledAt || null,
     customer_name: customer.name,

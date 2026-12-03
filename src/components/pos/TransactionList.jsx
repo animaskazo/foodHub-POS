@@ -218,7 +218,7 @@ const TransactionList = ({ orders, loading, onOrderUpdated, forceCards = false, 
               )}
               <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Orden</th>
               <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Cliente</th>
-              <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Hora</th>
+              <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Mesa</th>
               <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Estado</th>
               <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Canal</th>
               <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Envío</th>
@@ -278,8 +278,9 @@ const TransactionList = ({ orders, loading, onOrderUpdated, forceCards = false, 
                             />
                           </td>
                         )}
-                        <td className="px-6 py-6 text-base font-bold text-gray-900">
-                          <span>{order.order_number}</span>
+                        <td className="px-6 py-6">
+                          <div className="text-base font-bold text-gray-900">{order.order_number}</div>
+                          <div className="text-xs text-gray-500 mt-0.5">{formattedDate}</div>
                         </td>
                         <td className="px-6 py-6">
                           {order.customer_name ? (
@@ -288,7 +289,13 @@ const TransactionList = ({ orders, loading, onOrderUpdated, forceCards = false, 
                             <span className="text-gray-400 text-xs">—</span>
                           )}
                         </td>
-                        <td className="px-6 py-6 text-gray-600">{formattedDate}</td>
+                        <td className="px-6 py-6">
+                          {order.order_type === 'table' ? (
+                            <span className="text-sm font-semibold text-gray-900">{order.restaurant_tables?.name || 'Sin mesa'}</span>
+                          ) : (
+                            <span className="text-gray-400 text-xs">—</span>
+                          )}
+                        </td>
                         <td className="px-6 py-6">
                           <div className="flex items-center gap-1.5">
                             {getStatusTag(order)}
@@ -326,7 +333,7 @@ const TransactionList = ({ orders, loading, onOrderUpdated, forceCards = false, 
                         <td className="px-6 py-6">
                           {(() => {
                             const channelMap = {
-                              table: { label: 'POS', Icon: Store },
+                              table: { label: 'Local', Icon: Store },
                               pickup: { label: 'POS', Icon: Store },
                               delivery: { label: 'POS', Icon: Store },
                               online: { label: 'Online', Icon: Globe },

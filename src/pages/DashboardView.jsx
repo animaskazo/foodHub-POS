@@ -359,6 +359,8 @@ const DashboardView = () => {
           id,
           order_number,
           order_type,
+          table_id,
+          restaurant_tables(name),
           status,
           total,
           subtotal,
