@@ -68,19 +68,27 @@ const TableAccountView = ({
                       key={i}
                       className="flex items-center gap-4 py-4 border-b border-gray-100 last:border-b-0"
                     >
-                      {item.image ? (
-                        <img
-                          src={item.image}
-                          alt={item.name}
-                          className="h-16 w-16 shrink-0 rounded-xl object-cover bg-gray-100"
-                        />
-                      ) : (
-                        <div className="h-16 w-16 shrink-0 rounded-xl bg-gray-100" aria-hidden="true" />
-                      )}
+                      <div className="relative shrink-0">
+                        {item.image ? (
+                          <img
+                            src={item.image}
+                            alt={item.name}
+                            className="h-16 w-16 rounded-xl object-cover bg-gray-100"
+                          />
+                        ) : (
+                          <div className="h-16 w-16 rounded-xl bg-gray-100" aria-hidden="true" />
+                        )}
+                        <span
+                          className="absolute -top-2 -right-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-blue-600 px-1.5 text-xs font-bold text-white ring-2 ring-white"
+                          aria-label={`Cantidad: ${item.quantity}`}
+                        >
+                          {item.quantity}
+                        </span>
+                      </div>
 
                       <div className="flex-1 min-w-0">
                         <p className="text-[15px] font-semibold text-gray-900 leading-snug">
-                          <span className="text-gray-400 font-medium">{item.quantity}×</span> {item.name}
+                          {item.name}
                         </p>
                         {desc && (
                           <p className="text-xs text-gray-400 mt-1 leading-relaxed line-clamp-3">{desc}</p>
