@@ -36,7 +36,7 @@ const TableAccountView = ({
   );
 
   return (
-    <div className="min-h-[60vh] pb-48 bg-white">
+    <div className="bg-white">
       <div className="mx-auto w-full max-w-xl px-5 pt-6">
         {/* Encabezado */}
         <div className="flex items-baseline justify-between gap-4">
@@ -54,9 +54,10 @@ const TableAccountView = ({
         <div className="mt-6 flex flex-col gap-7">
           {orders.map((order) => (
             <section key={order.id}>
-              <p className="text-xs text-gray-400 mb-2">
-                Pedido #{order.order_number} · {STATUS_LABEL[order.status] || order.status}
-              </p>
+              <div className="flex items-baseline justify-between gap-3 pb-2 border-b border-gray-900">
+                <h2 className="text-base font-black text-gray-900">Pedido #{order.order_number}</h2>
+                <span className="text-xs font-semibold text-gray-500">{STATUS_LABEL[order.status] || order.status}</span>
+              </div>
 
               <ul className="flex flex-col">
                 {(order.items || []).map((item, i) => {
@@ -81,7 +82,7 @@ const TableAccountView = ({
                           <span className="text-gray-400 font-medium">{item.quantity}×</span> {item.name}
                         </p>
                         {desc && (
-                          <p className="text-xs text-gray-400 mt-1 leading-relaxed line-clamp-2">{desc}</p>
+                          <p className="text-xs text-gray-400 mt-1 leading-relaxed line-clamp-3">{desc}</p>
                         )}
                       </div>
 
@@ -108,10 +109,10 @@ const TableAccountView = ({
       </div>
 
       {/* Acciones fijas */}
-      <div className="fixed bottom-0 inset-x-0 z-40 border-t border-gray-100 bg-white/95 backdrop-blur">
+      <div className="sticky bottom-0 z-40 mt-8 border-t border-gray-100 bg-white">
         <div className="mx-auto w-full max-w-xl px-5 pt-3 pb-[max(env(safe-area-inset-bottom),16px)]">
           <div className="flex items-center gap-3">
-            <Button variant="outline" size="lg" onClick={onAddProducts} className="shrink-0">
+            <Button variant="outline" size="lg" onClick={onAddProducts} className="shrink-0 font-bold">
               Agregar
             </Button>
             <Button
@@ -120,7 +121,7 @@ const TableAccountView = ({
               disabled={!canPay}
               loading={paying}
               loadingText="Abriendo pago…"
-              className="flex-1"
+              className="flex-1 font-bold"
             >
               Pagar cuenta · ${fmt(total)}
             </Button>
