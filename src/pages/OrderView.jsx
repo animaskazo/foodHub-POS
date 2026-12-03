@@ -1034,6 +1034,7 @@ const OrderView = () => {
             onRemove={handleRemoveItem}
             onEditItem={(item) => setEditingCartItem(item)}
             ctaLabel={qrTable && hasAccount ? 'Agregar a mi pedido' : undefined}
+            submitting={isSubmitting}
             onCheckout={() => {
               if (storeForceClosed) {
                 alert('Tienda cerrada temporalmente. No es posible hacer pedidos en este momento.');
