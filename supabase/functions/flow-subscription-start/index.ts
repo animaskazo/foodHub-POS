@@ -10,6 +10,19 @@ function errorMessage(error: unknown) {
   return "No se pudo iniciar el checkout de Flow.";
 }
 
+// Flow no permite crear dos clientes con el mismo externalId (501). Si el cliente
+// ya existe en Flow pero no quedó guardado localmente, lo recuperamos por externalId.
+async function findFlowCustomerByExternalId(externalId: string) {
+  for (let start = 0; start < 1000; start += 100) {
+    const page = await flowRequest("customer/list", "GET", { start, limit: 100 });
+    const customers: Record<string, unknown>[] = Array.isArray(page.data) ? page.data : [];
+    const match = customers.find((customer) => String(customer.externalId || "") === externalId);
+    if (match?.customerId) return String(match.customerId);
+    if (customers.length < 100) break;
+  }
+  return "";
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "Método no permitido." }, 405);
@@ -68,11 +81,16 @@ Deno.serve(async (req) => {
 
     let customerId = current?.flow_customer_id;
     if (!customerId) {
-      const customer = await flowRequest("customer/create", "POST", {
-        name: String(organization.name || "FoodHub").slice(0, 80), email, externalId: organizationId,
-      });
-      customerId = String(customer.customerId || "");
-      if (!customerId) throw new Error("Flow no devolvió el identificador del cliente.");
+      try {
+        const customer = await flowRequest("customer/create", "POST", {
+          name: String(organization.name || "FoodHub").slice(0, 80), email, externalId: organizationId,
+        });
+        customerId = String(customer.customerId || "");
+      } catch (createError) {
+        if (!/externalId/i.test(errorMessage(createError))) throw createError;
+        customerId = await findFlowCustomerByExternalId(organizationId);
+      }
+      if (!customerId) throw new Error("Flow ya tiene un cliente para esta organización, pero no pudimos recuperarlo. Contacta a soporte.");
     }
 
     const redirectUrl = safeReturnUrl(req.headers.get("origin"));
