@@ -9,7 +9,7 @@ import OrderConfirmation from '../components/public/OrderConfirmation';
 import OrderError from '../components/public/OrderError';
 import ProductDetailView from '../components/public/ProductDetailView';
 import { ArrowLeft, Info } from 'lucide-react';
-import { getOrganizationByName, getPublicCatalog, createPublicOrder, getTableByQrToken, getTableAccount } from '../services/publicOrderService';
+import { getOrganizationByName, getPublicCatalog, createPublicOrder, getTableByQrToken, getTableAccount, appendToTableOrder } from '../services/publicOrderService';
 import { getAccessToken, createQuote, createDeliveryWithRetry } from '../services/uberDirectService';
 import { geocodeAddress } from '../utils/geo';
 import { sendEmail } from '../services/emailService';
@@ -717,8 +717,11 @@ const OrderView = () => {
         return;
       }
 
-      // Offline (cash) flow: create the order directly
-      const order = await createPublicOrder({
+      // Offline (cash) flow: en mesa, los productos se agregan al pedido abierto si existe
+      const appendedOrder = qrTable
+        ? await appendToTableOrder({ organizationId: org.id, tableId: qrTable.id, cartItems })
+        : null;
+      const order = appendedOrder || await createPublicOrder({
         organizationId: org.id,
         cartItems,
         customer: {
@@ -1021,7 +1024,7 @@ const OrderView = () => {
             onSubmit={handleCheckout}
             isSubmitting={isSubmitting}
             totalAmount={totalAmount}
-            acceptsOnlinePayments={org?.accepts_online_payments !== false}
+            acceptsOnlinePayments={org?.accepts_online_payments !== false && !(qrTable && hasAccount)}
             acceptsLocalPayments={org?.accepts_local_payments !== false}
             organizationId={org?.id}
             isOpen={isOpen}

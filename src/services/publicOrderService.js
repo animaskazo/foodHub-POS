@@ -4,6 +4,7 @@ import { checkInventoryStock, deductInventoryForOrder } from './inventoryService
 import { findCustomerByPhone, upsertCustomerForOrder } from './customerService';
 import { getCartItemUnitPrice, getBundleOptionUnitPrice, getCartTotal } from '../utils/cartTotals';
 import { normalizeCode, validateCoupon, calculateDiscount } from './couponService';
+import { appendItemsToOrder, PAID_PAYMENT_STATUSES } from './orderService';
 
 // ── Get organization by its name (used as public identifier) ──
 const ORG_PUBLIC_SELECT = 'id, name, slug, logo_url, cover_url, cover_is_video, description, primary_color, phone, email, address, default_tax_rate, currency, accepts_online_payments, online_payments_allowed, accepts_local_payments, business_hours, pickup_hours, instant_enabled, scheduling_enabled, delivery_enabled, store_lat, store_lng, delivery_radius_km, delivery_polygon, delivery_fee, delivery_min_order, delivery_mode, delivery_modes, uber_enabled, uber_client_id, uber_client_secret, uber_customer_id, whatsapp_phone_number_id, prep_time, delivery_zones, settings, force_closed, closed_message';
@@ -647,4 +648,43 @@ export const getTableAccount = async (token) => {
     return null;
   }
   return data || null;
+};
+
+// ── Agregar productos al pedido abierto de la mesa ──
+// Usa el pedido más reciente de la mesa que siga abierto y no tenga pagos.
+// Devuelve null si no hay ninguno, y entonces se crea un pedido nuevo.
+export const appendToTableOrder = async ({ organizationId, tableId, cartItems }) => {
+  const { data: candidates, error } = await supabase
+    .from('orders')
+    .select('id, order_number, total, subtotal, tax_amount, status, created_at, payments(status)')
+    .eq('table_id', tableId)
+    .eq('order_type', 'table')
+    .in('status', ['confirmed', 'preparing', 'ready'])
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+
+  const target = (candidates || []).find(
+    (o) => !(o.payments || []).some((p) => PAID_PAYMENT_STATUSES.includes(p.status))
+  );
+  if (!target) return null;
+
+  await checkInventoryStock(cartItems);
+
+  const cartTotal = getCartTotal(cartItems);
+  const { data: orgData } = await supabase
+    .from('organizations')
+    .select('default_tax_rate')
+    .eq('id', organizationId)
+    .single();
+  const taxRate = orgData?.default_tax_rate ? Number(orgData.default_tax_rate) / 100 : 0.19;
+  const subtotal = Math.round(cartTotal / (1 + taxRate));
+  const tax = cartTotal - subtotal;
+
+  await appendItemsToOrder(target.id, cartItems, cartTotal, subtotal, tax);
+
+  return {
+    id: target.id,
+    order_number: target.order_number,
+    total: Number(target.total) + cartTotal,
+  };
 };
