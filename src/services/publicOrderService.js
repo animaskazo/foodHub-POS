@@ -208,18 +208,26 @@ export const createPublicOrder = async ({
   scheduledAt = null,
   referenceCode = null,
   status = null,
-  couponCode = null
+  couponCode = null,
+  tableId = null
 }) => {
-  // Get first active branch
-  const { data: branch, error: branchError } = await supabase
-    .from('branches')
-    .select('id')
-    .eq('organization_id', organizationId)
-    .eq('is_active', true)
-    .limit(1)
-    .single();
+  // Mesa por QR: la sucursal sale de la mesa, validada contra la organización
+  let branch;
+  if (tableId) {
+    const table = await getActiveTableForOrg(tableId, organizationId);
+    branch = { id: table.branch_id };
+  } else {
+    const { data: activeBranch, error: branchError } = await supabase
+      .from('branches')
+      .select('id')
+      .eq('organization_id', organizationId)
+      .eq('is_active', true)
+      .limit(1)
+      .single();
 
-  if (branchError || !branch) throw new Error('No se encontró una sucursal activa.');
+    if (branchError || !activeBranch) throw new Error('No se encontró una sucursal activa.');
+    branch = activeBranch;
+  }
 
   // Check inventory stock before creating order
   await checkInventoryStock(cartItems);
@@ -289,6 +297,7 @@ export const createPublicOrder = async ({
     delivery_address: deliveryAddress,
     delivery_notes: deliveryNotes,
     delivery_fee: deliveryFee || 0,
+    table_id: tableId || null,
   };
   let order = null;
   try {
@@ -315,6 +324,11 @@ export const createPublicOrder = async ({
   }
 
   if (!order) throw new Error('No se pudo crear la orden.');
+
+  // Mesa ocupada al recibir el pedido (igual que el POS)
+  if (tableId) {
+    await supabase.from('restaurant_tables').update({ status: 'occupied' }).eq('id', tableId);
+  }
 
   // Insert items, variants, ingredients, and bundle child options
   for (const item of cartItems) {
@@ -591,4 +605,34 @@ export const getCustomerByPhone = async (organizationId, phone) => {
   const customer = await findCustomerByPhone(organizationId, phone);
   if (!customer) return null;
   return { full_name: customer.full_name, email: customer.email };
+};
+
+// ── Mesa por código QR (restaurant_tables.qr_token) ──
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const getTableByQrToken = async (token, organizationId) => {
+  const clean = String(token || '').trim();
+  if (!UUID_RE.test(clean) || !organizationId) return null;
+  const { data, error } = await supabase
+    .from('restaurant_tables')
+    .select('id, name, branch_id, branches!inner(organization_id)')
+    .eq('qr_token', clean)
+    .eq('branches.organization_id', organizationId)
+    .maybeSingle();
+  if (error) {
+    console.error('[QR mesa] Error buscando mesa:', error);
+    return null;
+  }
+  return data || null;
+};
+
+const getActiveTableForOrg = async (tableId, organizationId) => {
+  const { data, error } = await supabase
+    .from('restaurant_tables')
+    .select('id, branch_id, branches!inner(organization_id)')
+    .eq('id', tableId)
+    .eq('branches.organization_id', organizationId)
+    .maybeSingle();
+  if (error || !data) throw new Error('La mesa no está disponible para pedidos.');
+  return data;
 };

@@ -8,7 +8,7 @@ import OrderConfirmation from '../components/public/OrderConfirmation';
 import OrderError from '../components/public/OrderError';
 import ProductDetailView from '../components/public/ProductDetailView';
 import { ArrowLeft, Info } from 'lucide-react';
-import { getOrganizationByName, getPublicCatalog, createPublicOrder } from '../services/publicOrderService';
+import { getOrganizationByName, getPublicCatalog, createPublicOrder, getTableByQrToken } from '../services/publicOrderService';
 import { getAccessToken, createQuote, createDeliveryWithRetry } from '../services/uberDirectService';
 import { geocodeAddress } from '../utils/geo';
 import { sendEmail } from '../services/emailService';
@@ -70,6 +70,18 @@ const OrderView = () => {
   const bannerViewportRef = useRef(null);
   const bannerCopyRef = useRef(null);
   const [bannerMarquee, setBannerMarquee] = useState(false);
+
+  // ── Mesa por QR: ?mesa=<qr_token> identifica la mesa del pedido ──
+  const qrTokenParam = new URLSearchParams(window.location.search).get('mesa');
+  const [qrTable, setQrTable] = useState(null);
+  useEffect(() => {
+    if (!org?.id || !qrTokenParam) return;
+    let cancelled = false;
+    getTableByQrToken(qrTokenParam, org.id).then((table) => {
+      if (!cancelled) setQrTable(table);
+    });
+    return () => { cancelled = true; };
+  }, [org?.id, qrTokenParam]);
 
   useEffect(() => {
     const handleReturn = async () => {
@@ -571,7 +583,7 @@ const OrderView = () => {
       setIsSubmitting(false);
       return;
     };
-    const scheduledAt = customerForm.scheduleType === 'scheduled' && customerForm.scheduledAt ? customerForm.scheduledAt : null;
+    const scheduledAt = !qrTable && customerForm.scheduleType === 'scheduled' && customerForm.scheduledAt ? customerForm.scheduledAt : null;
     if (scheduledAt && org?.scheduling_enabled !== true) {
       alert('La programación de pedidos no está disponible en este momento.');
       setIsSubmitting(false);
@@ -584,6 +596,12 @@ const OrderView = () => {
     }
     if (computeSubtotal(cartItems) <= 0) {
       alert('No puedes hacer una compra de $0. Agrega productos a tu pedido.');
+      setIsSubmitting(false);
+      return;
+    }
+    // Un QR inválido no debe convertirse en pedido para delivery o mostrador
+    if (qrTokenParam && !qrTable) {
+      alert('Este código QR de mesa no es válido o la mesa ya no está disponible.');
       setIsSubmitting(false);
       return;
     }
@@ -603,13 +621,13 @@ const OrderView = () => {
           notes: customerForm.notes,
           paymentMethod: 'online_gateway',
           paymentStatus: 'pending', // IMPORTANT: pending until Klap confirms
-          deliveryType: customerForm.deliveryType,
+          deliveryType: qrTable ? 'pickup' : customerForm.deliveryType,
           deliveryAddress: customerForm.deliveryAddress,
           deliveryNotes: customerForm.deliveryNotes,
           deliveryFee: customerForm.deliveryFee,
           scheduledAt,
           status: 'pending', // The order itself is pending payment
-          couponCode: customerForm.couponCode || null,
+          couponCode: customerForm.couponCode || null, tableId: qrTable?.id || null,
         });
 
         const pendingData = {
@@ -665,12 +683,12 @@ const OrderView = () => {
         notes: customerForm.notes,
         paymentMethod: 'cash',
         paymentStatus: 'pending',
-        deliveryType: customerForm.deliveryType,
+        deliveryType: qrTable ? 'pickup' : customerForm.deliveryType,
         deliveryAddress: customerForm.deliveryAddress,
         deliveryNotes: customerForm.deliveryNotes,
         deliveryFee: customerForm.deliveryFee,
         scheduledAt,
-        couponCode: customerForm.couponCode || null,
+        couponCode: customerForm.couponCode || null, tableId: qrTable?.id || null,
       });
 
       // ── Uber Direct: create delivery if mode is uber_direct (immediate or scheduled) ──
@@ -935,6 +953,7 @@ const OrderView = () => {
             isOpen={isOpen}
             org={org}
             cartItems={cartItems}
+            tableName={qrTable?.name || null}
           />
         )}
         {step === 4 && (

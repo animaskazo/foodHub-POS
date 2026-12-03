@@ -152,7 +152,8 @@ export const formatChileanPhone = (value) => {
   }
 };
 
-const CheckoutForm = ({ onSubmit, isSubmitting, totalAmount, acceptsOnlinePayments = true, acceptsLocalPayments = true, organizationId, org, cartItems = [], isOpen = true }) => {
+const CheckoutForm = ({ onSubmit, isSubmitting, totalAmount, acceptsOnlinePayments = true, acceptsLocalPayments = true, organizationId, org, cartItems = [], isOpen = true, tableName = null }) => {
+  const inTableMode = !!tableName;
   const uberEnabled = org?.uber_enabled !== false;
   // ── Triple deliveryType (pickup|own|uber): modos ofrecidos por el local ──
   // Fuente: organizations.delivery_modes (nuevo). Fallback legacy delivery_mode
@@ -172,7 +173,7 @@ const CheckoutForm = ({ onSubmit, isSubmitting, totalAmount, acceptsOnlinePaymen
   const hasDeliveryOptions = (canOwn || canUber) && org?.delivery_enabled === true;
   const instantAvailable = canOrderNow(org);
   const schedulingEnabled = org?.scheduling_enabled === true;
-  const showScheduleSection = schedulingEnabled;
+  const showScheduleSection = schedulingEnabled && !inTableMode;
   const initScheduleType = instantAvailable ? 'now' : (schedulingEnabled ? 'scheduled' : 'now');
   const kitchenPrepMinutes = (org?.prep_time && org.prep_time > 0) ? org.prep_time : 10;
 
@@ -280,6 +281,14 @@ const CheckoutForm = ({ onSubmit, isSubmitting, totalAmount, acceptsOnlinePaymen
       setForm(f => ({ ...f, paymentMethod: 'local' }));
     }
   }, [acceptsOnlinePayments, acceptsLocalPayments, form.paymentMethod, isUberDelivery]);
+
+  // En modo mesa el pedido siempre es retiro en el local y sin programar
+  useEffect(() => {
+    if (!inTableMode) return;
+    if (form.deliveryType !== 'pickup' || form.scheduleType !== 'now') {
+      setForm(f => ({ ...f, deliveryType: 'pickup', scheduleType: 'now' }));
+    }
+  }, [inTableMode, form.deliveryType, form.scheduleType]);
 
   useEffect(() => {
     if (!organizationId) return;
@@ -775,9 +784,14 @@ if (!forcedMethod && isValidatedAddress && !preFetchedCoords) return;
 
           {/* Section: Entrega */}
           <div className="space-y-3">
-            <h2 className="text-base font-bold text-gray-900">Entrega</h2>
+            <h2 className="text-base font-bold text-gray-900">{inTableMode ? 'Mesa' : 'Entrega'}</h2>
 
-            {hasDeliveryOptions ? (
+            {inTableMode ? (
+              <div className="rounded-2xl border-2 border-black bg-gray-50 p-4">
+                <p className="text-sm font-bold text-gray-900">Pedido para la mesa {tableName}</p>
+                <p className="text-xs text-gray-500 mt-1">Lo atendemos y lo llevamos a tu mesa.</p>
+              </div>
+            ) : hasDeliveryOptions ? (
               <div className="space-y-3">
                 <div className={`grid gap-3 ${canOwn && canUber ? 'grid-cols-3' : 'grid-cols-2'}`}>
                   <label
@@ -1042,7 +1056,7 @@ if (!forcedMethod && isValidatedAddress && !preFetchedCoords) return;
                 >
                   <div className="flex items-center gap-2.5">
                     <Banknote className={`h-4.5 w-4.5 transition-colors ${form.paymentMethod === 'local' ? 'text-gray-900' : 'text-gray-400'}`} />
-                    <span className={`text-sm font-bold ${form.paymentMethod === 'local' ? 'text-gray-900' : 'text-gray-500'}`}>En Caja (Efectivo / Tarjeta)</span>
+                    <span className={`text-sm font-bold ${form.paymentMethod === 'local' ? 'text-gray-900' : 'text-gray-500'}`}>{inTableMode ? 'Pagar en la mesa (Efectivo / Tarjeta)' : 'En Caja (Efectivo / Tarjeta)'}</span>
                   </div>
                   <input
                     type="radio"
