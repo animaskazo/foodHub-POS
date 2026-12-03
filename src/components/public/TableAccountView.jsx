@@ -130,6 +130,9 @@ const TableAccountView = ({
             {paying ? 'Abriendo pago…' : `Pagar cuenta · $${fmt(total)}`}
           </button>
         </div>
+        <p className="max-w-xl mx-auto mt-2 text-center text-[11px] text-gray-500">
+          Paga con tus tarjetas desde Apple Pay o Google Pay, o con cualquier otra tarjeta.
+        </p>
       </div>
     </div>
   );
