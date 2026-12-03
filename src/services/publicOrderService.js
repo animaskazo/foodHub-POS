@@ -636,3 +636,15 @@ const getActiveTableForOrg = async (tableId, organizationId) => {
   if (error || !data) throw new Error('La mesa no está disponible para pedidos.');
   return data;
 };
+
+// Cuenta abierta de la mesa (sin datos personales), vía función de base de datos
+export const getTableAccount = async (token) => {
+  const clean = String(token || '').trim();
+  if (!clean) return null;
+  const { data, error } = await supabase.rpc('get_table_account', { p_token: clean });
+  if (error) {
+    console.error('[QR mesa] Error leyendo la cuenta:', error);
+    return null;
+  }
+  return data || null;
+};

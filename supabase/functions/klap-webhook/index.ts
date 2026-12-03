@@ -47,22 +47,40 @@ serve(async (req) => {
       const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
       const supabaseForAuth = createClient(supabaseUrl, supabaseKey);
 
-      const { data: orderData } = await supabaseForAuth
-        .from('orders')
-        .select('organization_id')
+      // Cobro de cuenta: el id del cobro está en table_account_payments
+      const { data: acctForKey } = await supabaseForAuth
+        .from('table_account_payments')
+        .select('table_id')
         .eq('id', orderId)
-        .single();
+        .maybeSingle();
 
-      if (orderData?.organization_id) {
+      let keyOrgId: string | null = null;
+      if (acctForKey) {
+        const { data: tableRow } = await supabaseForAuth
+          .from('restaurant_tables')
+          .select('branches!inner(organization_id)')
+          .eq('id', acctForKey.table_id)
+          .single();
+        keyOrgId = (tableRow as any)?.branches?.organization_id ?? null;
+      } else {
+        const { data: orderData } = await supabaseForAuth
+          .from('orders')
+          .select('organization_id')
+          .eq('id', orderId)
+          .single();
+        keyOrgId = orderData?.organization_id ?? null;
+      }
+
+      if (keyOrgId) {
         const { data: orgData } = await supabaseForAuth
           .from('organizations')
           .select('klap_api_key')
-          .eq('id', orderData.organization_id)
+          .eq('id', keyOrgId)
           .single();
 
         if (orgData?.klap_api_key) {
           privateApiKey = orgData.klap_api_key;
-          console.log("Webhook: usando API key de la organización:", orderData.organization_id);
+          console.log("Webhook: usando API key de la organización:", keyOrgId);
         }
       }
     } catch (e) {
@@ -98,6 +116,75 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
     const supabase = createClient(supabaseUrl, supabaseKey);
+
+    // ── Cobro de la cuenta completa de una mesa ──
+    const { data: accountPayment } = await supabase
+      .from('table_account_payments')
+      .select('id, table_id, order_ids, status')
+      .eq('id', orderId)
+      .maybeSingle();
+
+    if (accountPayment) {
+      if (isConfirm && accountPayment.status !== 'paid') {
+        const nowIso = new Date().toISOString();
+
+        const { error: payErr } = await supabase
+          .from('payments')
+          .update({
+            status: 'paid',
+            paid_at: nowIso,
+            reference_code: mc_code || order_id,
+            method: 'online_gateway',
+            payment_details: {
+              card_type,
+              brand,
+              last_digits,
+              klap_order_id: order_id,
+              account_payment_id: accountPayment.id,
+              gross_amount: Number(amount) || 0,
+            },
+          })
+          .in('order_id', accountPayment.order_ids)
+          .not('status', 'in', '(paid,completed)');
+        if (payErr) console.error("Cuenta: error marcando pagos:", payErr);
+
+        await supabase
+          .from('orders')
+          .update({ status: 'confirmed' })
+          .in('id', accountPayment.order_ids)
+          .eq('status', 'pending');
+
+        await supabase
+          .from('table_account_payments')
+          .update({ status: 'paid', paid_at: nowIso, klap_order_id: order_id })
+          .eq('id', accountPayment.id);
+
+        // Liberar la mesa si no quedan pedidos abiertos sin pagar
+        const { data: openOrders } = await supabase
+          .from('orders')
+          .select('id, payments(status)')
+          .eq('table_id', accountPayment.table_id)
+          .eq('order_type', 'table')
+          .in('status', ['pending', 'confirmed', 'preparing', 'ready']);
+        const stillOpen = (openOrders || []).some((o: any) =>
+          !(o.payments || []).some((p: any) => ['paid', 'completed'].includes(p.status))
+        );
+        if (!stillOpen) {
+          await supabase.from('restaurant_tables').update({ status: 'free' }).eq('id', accountPayment.table_id);
+        }
+      } else if (!isConfirm) {
+        await supabase
+          .from('table_account_payments')
+          .update({ status: 'failed' })
+          .eq('id', accountPayment.id)
+          .neq('status', 'paid');
+      }
+
+      return new Response(JSON.stringify({ status: "ok" }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
 
     if (isConfirm) {
       // ── Pago exitoso: marcar como pagado ──

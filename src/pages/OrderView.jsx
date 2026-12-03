@@ -3,12 +3,13 @@ import { useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import MenuSection from '../components/public/MenuSection';
 import CartSummary from '../components/public/CartSummary';
+import TableAccountView from '../components/public/TableAccountView';
 import CheckoutForm from '../components/public/CheckoutForm';
 import OrderConfirmation from '../components/public/OrderConfirmation';
 import OrderError from '../components/public/OrderError';
 import ProductDetailView from '../components/public/ProductDetailView';
 import { ArrowLeft, Info } from 'lucide-react';
-import { getOrganizationByName, getPublicCatalog, createPublicOrder, getTableByQrToken } from '../services/publicOrderService';
+import { getOrganizationByName, getPublicCatalog, createPublicOrder, getTableByQrToken, getTableAccount } from '../services/publicOrderService';
 import { getAccessToken, createQuote, createDeliveryWithRetry } from '../services/uberDirectService';
 import { geocodeAddress } from '../utils/geo';
 import { sendEmail } from '../services/emailService';
@@ -82,6 +83,51 @@ const OrderView = () => {
     });
     return () => { cancelled = true; };
   }, [org?.id, qrTokenParam]);
+
+  // ── Cuenta abierta de la mesa: se consulta y se refresca cada 15 segundos ──
+  const [account, setAccount] = useState(null);
+  const [showAccount, setShowAccount] = useState(true);
+  const [payingAccount, setPayingAccount] = useState(false);
+  useEffect(() => {
+    if (!qrTable || !qrTokenParam) return;
+    let active = true;
+    const load = async () => {
+      const data = await getTableAccount(qrTokenParam);
+      if (active) setAccount(data);
+    };
+    load();
+    const id = setInterval(load, 15000);
+    return () => { active = false; clearInterval(id); };
+  }, [qrTable?.id, qrTokenParam]);
+
+  const hasAccount = !!qrTable && !!account?.orders?.length;
+  const accountReturn = searchParams.get('accountPayment');
+  const accountCancelled = !!qrTokenParam && searchParams.get('status') === 'cancelled';
+  let accountNotice = null;
+  if (accountCancelled) {
+    accountNotice = 'El pago de la cuenta fue cancelado. Puedes intentarlo de nuevo.';
+  } else if (accountReturn && account) {
+    accountNotice = hasAccount
+      ? 'Estamos confirmando tu pago. La cuenta se actualizará en unos segundos.'
+      : '¡Pago recibido! Gracias por tu visita.';
+  }
+
+  const handlePayAccount = async () => {
+    if (!qrTokenParam) return;
+    setPayingAccount(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('klap-create-account-payment', {
+        body: { token: qrTokenParam, returnUrl: window.location.href },
+      });
+      if (error || !data?.success || !data?.redirect_url) {
+        throw new Error(data?.error || error?.message || 'No se pudo iniciar el pago de la cuenta');
+      }
+      window.location.href = data.redirect_url;
+    } catch (err) {
+      alert(err.message);
+      setPayingAccount(false);
+    }
+  };
 
   useEffect(() => {
     const handleReturn = async () => {
@@ -910,7 +956,24 @@ const OrderView = () => {
             <h1 className="font-black text-2xl text-gray-900">{step === 2 ? 'Mi pedido' : 'Checkout'}</h1>
           </div>
         )}
-        {step === 1 && (
+        {step === 1 && hasAccount && showAccount && (
+          <TableAccountView
+            tableName={account.table_name || qrTable?.name}
+            orders={account.orders}
+            total={account.total}
+            canPay={!!account.can_pay_account}
+            notice={accountNotice}
+            paying={payingAccount}
+            onAddProducts={() => setShowAccount(false)}
+            onPay={handlePayAccount}
+          />
+        )}
+        {step === 1 && !hasAccount && accountNotice && (
+          <div className="mx-4 mt-4 rounded-2xl bg-gray-50 border border-gray-200 px-4 py-3 text-sm text-gray-800">
+            {accountNotice}
+          </div>
+        )}
+        {step === 1 && !(hasAccount && showAccount) && (
           <MenuSection
             org={org}
             categories={categories}
@@ -923,6 +986,17 @@ const OrderView = () => {
             isOpen={isOpen}
             orderingBlocked={storeForceClosed}
           />
+        )}
+        {step === 1 && hasAccount && !showAccount && (
+          <div className="fixed bottom-24 left-0 right-0 flex justify-center z-40 pointer-events-none">
+            <button
+              type="button"
+              onClick={() => setShowAccount(true)}
+              className="pointer-events-auto rounded-full bg-black text-white font-bold px-5 h-11 shadow-xl"
+            >
+              Ver mi cuenta · ${Math.round(account.total || 0).toLocaleString('es-CL')}
+            </button>
+          </div>
         )}
         {step === 2 && (
           <CartSummary
