@@ -44,8 +44,18 @@ BEGIN
         'total', o.total,
         'created_at', o.created_at,
         'items', (
-          SELECT COALESCE(jsonb_agg(jsonb_build_object('name', oi.product_name, 'quantity', oi.quantity) ORDER BY oi.product_name), '[]'::jsonb)
-          FROM order_items oi WHERE oi.order_id = o.id
+          SELECT COALESCE(jsonb_agg(
+            jsonb_build_object(
+              'name', oi.product_name,
+              'quantity', oi.quantity,
+              'total', oi.total_price,
+              'description', pr.description,
+              'image', (SELECT pi.url FROM product_images pi WHERE pi.product_id = oi.product_id LIMIT 1)
+            ) ORDER BY oi.product_name
+          ), '[]'::jsonb)
+          FROM order_items oi
+          LEFT JOIN products pr ON pr.id = oi.product_id
+          WHERE oi.order_id = o.id
         )
       ) ORDER BY o.created_at
     ), '[]'::jsonb),
@@ -57,7 +67,7 @@ BEGIN
     AND o.status IN ('pending', 'confirmed', 'preparing', 'ready')
     AND NOT EXISTS (
       SELECT 1 FROM payments p
-      WHERE p.order_id = o.id AND p.status IN ('paid', 'completed')
+      WHERE p.order_id = o.id AND p.status::text IN ('paid', 'completed')
     );
 
   -- Hay pagos registrados en pedidos activos de la mesa (ej. cobrado en caja)
@@ -67,7 +77,7 @@ BEGIN
     WHERE o.table_id = v_table.id
       AND o.order_type = 'table'
       AND o.status IN ('pending', 'confirmed', 'preparing', 'ready')
-      AND p.status IN ('paid', 'completed')
+      AND p.status::text IN ('paid', 'completed')
   ) INTO v_paid;
 
   RETURN jsonb_build_object(

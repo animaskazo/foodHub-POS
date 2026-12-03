@@ -1,4 +1,5 @@
 import React from 'react';
+import { parseBundleLimits } from '../../services/catalogService';
 
 const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('es-CL');
 
@@ -9,11 +10,20 @@ const STATUS_LABEL = {
   ready: 'Listo',
 };
 
-const STATUS_STYLE = {
-  pending: 'bg-gray-100 text-gray-700',
-  confirmed: 'bg-gray-100 text-gray-700',
-  preparing: 'bg-amber-100 text-amber-800',
-  ready: 'bg-green-100 text-green-800',
+const STATUS_TEXT = {
+  pending: 'text-gray-500',
+  confirmed: 'text-gray-500',
+  preparing: 'text-amber-700',
+  ready: 'text-green-700',
+};
+
+const cleanDescription = (desc) => {
+  if (!desc) return '';
+  try {
+    return parseBundleLimits(desc).cleanDescription || '';
+  } catch {
+    return desc;
+  }
 };
 
 const TableAccountView = ({
@@ -38,23 +48,38 @@ const TableAccountView = ({
       </div>
     )}
 
-    <div className="space-y-3">
+    <div className="flex flex-col">
       {orders.map((order) => (
-        <div key={order.id} className="rounded-2xl border border-gray-200 bg-white p-4">
-          <div className="flex items-center justify-between gap-3">
-            <span className="font-bold text-gray-900">Pedido #{order.order_number}</span>
-            <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${STATUS_STYLE[order.status] || 'bg-gray-100 text-gray-700'}`}>
-              {STATUS_LABEL[order.status] || order.status}
-            </span>
-          </div>
-          <ul className="mt-2 space-y-1">
+        <div key={order.id} className="py-3 border-b border-gray-100 last:border-b-0">
+          <p className={`text-xs font-bold uppercase tracking-wider mb-2 ${STATUS_TEXT[order.status] || 'text-gray-500'}`}>
+            Pedido #{order.order_number} · {STATUS_LABEL[order.status] || order.status}
+          </p>
+          <ul className="flex flex-col gap-4">
             {(order.items || []).map((item, i) => (
-              <li key={i} className="text-sm text-gray-700">
-                {item.quantity} × {item.name}
+              <li key={i} className="flex gap-3">
+                {item.image ? (
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    className="h-16 w-16 shrink-0 rounded-xl object-cover bg-gray-100"
+                  />
+                ) : (
+                  <div className="h-16 w-16 shrink-0 rounded-xl bg-gray-100" aria-hidden="true" />
+                )}
+                <div className="flex-1 min-w-0">
+                  <p className="font-bold text-gray-900 leading-tight">
+                    {item.quantity} × {item.name}
+                  </p>
+                  {cleanDescription(item.description) && (
+                    <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">
+                      {cleanDescription(item.description)}
+                    </p>
+                  )}
+                </div>
+                <span className="font-bold text-gray-900 shrink-0">${fmt(item.total)}</span>
               </li>
             ))}
           </ul>
-          <div className="mt-3 text-right font-bold text-gray-900">${fmt(order.total)}</div>
         </div>
       ))}
     </div>
