@@ -127,10 +127,10 @@ const TableAccountView = ({
               Pagar cuenta · ${fmt(total)}
             </Button>
           </div>
-          <p className="mt-3 flex items-center justify-center gap-2 text-center text-sm text-gray-500">
-            <Info className="h-4 w-4 shrink-0 text-gray-900" strokeWidth={2} aria-hidden="true" />
-            <span>Paga con tus tarjetas desde Apple Pay o Google Pay, o con cualquier otra tarjeta.</span>
-          </p>
+          <div className="mt-3 flex items-start gap-2 text-sm leading-5 text-gray-500">
+            <Info className="mt-[2px] h-4 w-4 shrink-0 text-gray-900" strokeWidth={2} aria-hidden="true" />
+            <p>Paga con tus tarjetas desde Apple Pay o Google Pay, o con cualquier otra tarjeta.</p>
+          </div>
         </div>
       </div>
     </div>
