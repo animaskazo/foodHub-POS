@@ -79,7 +79,7 @@ const TableAccountView = ({
                           <div className="h-16 w-16 rounded-xl bg-gray-100" aria-hidden="true" />
                         )}
                         <span
-                          className="absolute -top-2 -right-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-blue-600 px-1.5 text-xs font-bold text-white ring-2 ring-white"
+                          className="absolute -top-2 -right-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-black px-1.5 text-xs font-bold text-white ring-2 ring-white"
                           aria-label={`Cantidad: ${item.quantity}`}
                         >
                           {item.quantity}
