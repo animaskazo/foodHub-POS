@@ -4,6 +4,7 @@ import { Helmet } from 'react-helmet-async';
 import MenuSection from '../components/public/MenuSection';
 import CartSummary from '../components/public/CartSummary';
 import TableAccountView from '../components/public/TableAccountView';
+import PaymentProcessingView from '../components/public/PaymentProcessingView';
 import CheckoutForm from '../components/public/CheckoutForm';
 import OrderConfirmation from '../components/public/OrderConfirmation';
 import OrderError from '../components/public/OrderError';
@@ -106,6 +107,10 @@ const OrderView = () => {
   const accountReturn = accountPaymentParam;
   const accountCancelled = !!qrTokenParam && searchParams.get('status') === 'cancelled';
   const accountPaymentStatus = account?.account_payment_status || null;
+  // Vista de carga: mientras se abre la pasarela o mientras Klap confirma el cobro
+  const showPaymentProcessing = payingAccount || (
+    !!accountReturn && (!account || (hasAccount && accountPaymentStatus !== 'paid' && accountPaymentStatus !== 'failed'))
+  );
   let accountNotice = null;
   if (accountReturn && account && (accountPaymentStatus === 'paid' || (!hasAccount && accountPaymentStatus !== 'failed'))) {
     accountNotice = '¡Pago recibido! Gracias por tu visita.';
@@ -990,7 +995,15 @@ const OrderView = () => {
             <h1 className="font-black text-2xl text-gray-900">{step === 2 ? 'Mi pedido' : 'Checkout'}</h1>
           </div>
         )}
-        {step === 1 && hasAccount && showAccount && (
+        {step === 1 && showPaymentProcessing && (
+          <PaymentProcessingView
+            title={payingAccount ? 'Abriendo pago seguro' : 'Confirmando tu pago'}
+            message={payingAccount
+              ? 'Te llevamos a la pasarela de pago…'
+              : 'Esto puede tardar unos segundos. No cierres esta pantalla.'}
+          />
+        )}
+        {step === 1 && !showPaymentProcessing && hasAccount && showAccount && (
           <TableAccountView
             tableName={account.table_name || qrTable?.name}
             orders={account.orders}
@@ -1007,7 +1020,7 @@ const OrderView = () => {
             {accountNotice}
           </div>
         )}
-        {step === 1 && !(hasAccount && showAccount) && (
+        {step === 1 && !showPaymentProcessing && !(hasAccount && showAccount) && (
           <MenuSection
             org={org}
             categories={categories}
