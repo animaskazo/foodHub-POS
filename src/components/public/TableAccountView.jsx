@@ -21,6 +21,24 @@ const cleanDescription = (desc) => {
   }
 };
 
+const formatTime = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+};
+
+// Agrupa los productos de un pedido por ronda, en el orden en que se agregaron
+const groupRounds = (items = []) => {
+  const rounds = new Map();
+  items.forEach((item) => {
+    const key = item.round || 1;
+    if (!rounds.has(key)) rounds.set(key, { round: key, at: item.added_at, items: [] });
+    rounds.get(key).items.push(item);
+  });
+  return [...rounds.values()];
+};
+
 const TableAccountView = ({
   tableName,
   orders = [],
@@ -47,59 +65,66 @@ const TableAccountView = ({
           </p>
         </div>
 
-        {notice && (
-          <p className="mt-3 text-sm text-gray-600">{notice}</p>
-        )}
+        {notice && <p className="mt-3 text-sm text-gray-600">{notice}</p>}
 
-        {/* Pedidos */}
-        <div className="mt-6 flex flex-col gap-7">
+        {/* Pedidos y rondas */}
+        <div className="mt-6 flex flex-col gap-8">
           {orders.map((order) => (
             <section key={order.id}>
               <div className="flex items-baseline justify-between gap-3 pb-2 border-b border-gray-900">
                 <h2 className="text-base font-black text-gray-900">Pedido #{order.order_number}</h2>
-                <span className="text-xs font-semibold text-gray-500">{STATUS_LABEL[order.status] || order.status}</span>
+                <span className="text-xs font-semibold text-gray-500">
+                  {STATUS_LABEL[order.status] || order.status}
+                </span>
               </div>
 
-              <ul className="flex flex-col">
-                {(order.items || []).map((item, i) => {
-                  const desc = cleanDescription(item.description);
-                  return (
-                    <li
-                      key={i}
-                      className="flex items-center gap-4 py-4 border-b border-gray-100 last:border-b-0"
-                    >
-                      <div className="relative shrink-0">
-                        {item.image ? (
-                          <img
-                            src={item.image}
-                            alt={item.name}
-                            className="h-16 w-16 rounded-xl object-cover bg-gray-100"
-                          />
-                        ) : (
-                          <div className="h-16 w-16 rounded-xl bg-gray-100" aria-hidden="true" />
-                        )}
-                        <span
-                          className="absolute -top-2 -right-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-black px-1.5 text-xs font-bold text-white ring-2 ring-white"
-                          aria-label={`Cantidad: ${item.quantity}`}
-                        >
-                          {item.quantity}
-                        </span>
-                      </div>
+              {groupRounds(order.items).map((round, idx) => (
+                <div key={round.round} className="mt-5 first:mt-4">
+                  <div className="flex items-center gap-3 mb-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                      Ronda {idx + 1}
+                    </span>
+                    <span className="h-px flex-1 bg-gray-200" aria-hidden="true" />
+                    <span className="text-[11px] text-gray-400">{formatTime(round.at)}</span>
+                  </div>
 
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[15px] font-semibold text-gray-900 leading-snug">
-                          {item.name}
-                        </p>
-                        {desc && (
-                          <p className="text-xs text-gray-400 mt-1 leading-relaxed line-clamp-3">{desc}</p>
-                        )}
-                      </div>
+                  <ul className="flex flex-col divide-y divide-gray-100">
+                    {round.items.map((item, i) => {
+                      const desc = cleanDescription(item.description);
+                      return (
+                        <li key={i} className="flex items-center gap-4 py-4 first:pt-2 last:pb-0">
+                          <div className="relative shrink-0">
+                            {item.image ? (
+                              <img
+                                src={item.image}
+                                alt={item.name}
+                                className="h-16 w-16 rounded-xl object-cover bg-gray-100"
+                              />
+                            ) : (
+                              <div className="h-16 w-16 rounded-xl bg-gray-100" aria-hidden="true" />
+                            )}
+                            <span
+                              className="absolute -top-2 -right-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-black px-1.5 text-xs font-bold text-white ring-2 ring-white"
+                              aria-label={`Cantidad: ${item.quantity}`}
+                            >
+                              {item.quantity}
+                            </span>
+                          </div>
 
-                      <span className="text-sm font-bold text-gray-900 shrink-0">${fmt(item.total)}</span>
-                    </li>
-                  );
-                })}
-              </ul>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-[15px] font-semibold text-gray-900 leading-snug">{item.name}</p>
+                            {desc && (
+                              <p className="text-xs text-gray-400 mt-1 leading-relaxed line-clamp-3">{desc}</p>
+                            )}
+                          </div>
+
+                          <span className="text-sm font-bold text-gray-900 shrink-0">${fmt(item.total)}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
             </section>
           ))}
         </div>

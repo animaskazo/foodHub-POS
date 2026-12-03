@@ -634,6 +634,16 @@ export const getOpenOrdersForTable = async (tableId) => {
 
 export const appendItemsToOrder = async (orderId, newCartItems, additionalTotal, additionalSubtotal, additionalTax) => {
   try {
+    // Ronda: cada agregado al pedido es una ronda nueva (la original es la 1)
+    const { data: lastRound } = await supabase
+      .from('order_items')
+      .select('round_no')
+      .eq('order_id', orderId)
+      .order('round_no', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const nextRound = (lastRound?.round_no || 1) + 1;
+
     // 1. Fetch current order to update totals
     const { data: currentOrder, error: orderError } = await supabase
       .from('orders')
@@ -650,6 +660,7 @@ export const appendItemsToOrder = async (orderId, newCartItems, additionalTotal,
         .from('order_items')
         .insert({
           order_id: orderId,
+          round_no: nextRound,
           product_id: item.productId || item.id,
           product_name: item.name,
           quantity: item.quantity,
