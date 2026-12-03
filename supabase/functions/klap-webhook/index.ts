@@ -145,7 +145,7 @@ serve(async (req) => {
             },
           })
           .in('order_id', accountPayment.order_ids)
-          .not('status', 'in', '(paid,completed)');
+          .not('status', 'in', '(paid)');
         if (payErr) console.error("Cuenta: error marcando pagos:", payErr);
 
         await supabase
