@@ -112,6 +112,32 @@ const OrderView = () => {
       : '¡Pago recibido! Gracias por tu visita.';
   }
 
+  // Con cuenta abierta, los productos del carrito se suman al pedido sin pasar por pago
+  const [appendNotice, setAppendNotice] = useState(null);
+  const handleAppendFromCart = async () => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      const appended = await appendToTableOrder({ organizationId: org.id, tableId: qrTable.id, cartItems });
+      if (!appended) {
+        setStep(3);
+        return;
+      }
+      setCartItems([]);
+      localStorage.removeItem(`cart_${slug}`);
+      setShowAccount(true);
+      setStep(1);
+      setAppendNotice(`Productos agregados al pedido #${appended.order_number}.`);
+      setTimeout(() => setAppendNotice(null), 5000);
+      const data = await getTableAccount(qrTokenParam);
+      setAccount(data);
+    } catch (err) {
+      alert('No se pudieron agregar los productos. ' + (err.message || ''));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handlePayAccount = async () => {
     if (!qrTokenParam) return;
     setPayingAccount(true);
@@ -965,7 +991,7 @@ const OrderView = () => {
             orders={account.orders}
             total={account.total}
             canPay={!!account.can_pay_account}
-            notice={accountNotice}
+            notice={appendNotice || accountNotice}
             paying={payingAccount}
             onAddProducts={() => setShowAccount(false)}
             onPay={handlePayAccount}
@@ -1007,9 +1033,14 @@ const OrderView = () => {
             onUpdateQty={handleUpdateQty}
             onRemove={handleRemoveItem}
             onEditItem={(item) => setEditingCartItem(item)}
+            ctaLabel={qrTable && hasAccount ? 'Agregar a mi pedido' : undefined}
             onCheckout={() => {
               if (storeForceClosed) {
                 alert('Tienda cerrada temporalmente. No es posible hacer pedidos en este momento.');
+                return;
+              }
+              if (qrTable && hasAccount) {
+                handleAppendFromCart();
                 return;
               }
               setStep(3);

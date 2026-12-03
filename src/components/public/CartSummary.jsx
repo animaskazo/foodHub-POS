@@ -6,7 +6,7 @@ import { getCartItemUnitPrice, getCartTotal } from '../../utils/cartTotals';
 
 const fmt = (n) => n.toLocaleString('es-CL');
 
-const CartSummary = ({ cartItems, onUpdateQty, onRemove, onEditItem, onCheckout, isOpen, orderingBlocked = false, logoUrl = null }) => {
+const CartSummary = ({ cartItems, onUpdateQty, onRemove, onEditItem, onCheckout, isOpen, orderingBlocked = false, logoUrl = null, ctaLabel = 'Continuar con mis datos' }) => {
   const [previewImage, setPreviewImage] = useState(null);
   const total = getCartTotal(cartItems);
 
@@ -155,7 +155,7 @@ const CartSummary = ({ cartItems, onUpdateQty, onRemove, onEditItem, onCheckout,
           >
             {orderingBlocked ? 'Tienda cerrada temporalmente' : (
               <>
-                Continuar con mis datos
+                {ctaLabel}
                 <ChevronRight className="h-5 w-5" />
               </>
             )}
