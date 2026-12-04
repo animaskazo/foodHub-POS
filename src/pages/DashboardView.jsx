@@ -38,6 +38,8 @@ const ORDER_SELECT = `
   id,
   order_number,
   order_type,
+  table_id,
+  restaurant_tables(name),
   status,
   total,
   subtotal,
@@ -356,6 +358,13 @@ const DashboardView = () => {
 
       if (existing) {
         setOrders(prev => prev.map(o => (o.id === row.id ? { ...o, ...row } : o)));
+        // Si cambió la mesa, el join restaurant_tables quedó viejo: traer solo su nombre.
+        if ('table_id' in row && row.table_id !== existing.table_id) {
+          const { data: table } = row.table_id
+            ? await supabase.from('restaurant_tables').select('name').eq('id', row.table_id).maybeSingle()
+            : { data: null };
+          setOrders(prev => prev.map(o => (o.id === row.id ? { ...o, restaurant_tables: table } : o)));
+        }
         const affectsSales =
           (existing.status === 'cancelled') !== (row.status === 'cancelled') ||
           Number(existing.total) !== Number(row.total);

@@ -468,7 +468,7 @@ const TransactionList = ({ orders, loading, onOrderUpdated, forceCards = false, 
                               ? { label: 'WhatsApp', color: 'text-green-600', Icon: MessageCircle }
                               : { label: 'Punto de venta', color: 'text-orange-500', Icon: Store };
                           const dispatch = order.order_type === 'table'
-                            ? { label: 'Local', color: 'text-orange-500', Icon: Store }
+                            ? { label: order.restaurant_tables?.name ? `Local · ${order.restaurant_tables.name}` : 'Local', color: 'text-orange-500', Icon: Store }
                             : order.delivery_type === 'delivery'
                               ? { label: 'Delivery', color: 'text-blue-600', Icon: order.uber_delivery_id ? Truck : Van }
                               : { label: 'Retiro', color: 'text-green-600', Icon: PaperBag };
@@ -528,7 +528,7 @@ const TransactionList = ({ orders, loading, onOrderUpdated, forceCards = false, 
                         <div className="flex items-center gap-2 mb-2">
                           {order.order_type === 'table' ? (
                             <span className="text-[11px] px-2 py-1 rounded font-bold uppercase tracking-wider bg-zinc-800 text-zinc-300 flex items-center gap-1">
-                              <Store className="h-3.5 w-3.5 shrink-0" /> Local
+                              <Store className="h-3.5 w-3.5 shrink-0" /> Local{order.restaurant_tables?.name ? ` · ${order.restaurant_tables.name}` : ''}
                             </span>
                           ) : order.delivery_type === 'delivery' ? (
                             order.uber_delivery_id ? (
