@@ -33,7 +33,31 @@ import PrintableReceipt from '../components/pos/PrintableReceipt';
 import Sparkline from '../components/ui/Sparkline';
 import Tooltip from '../components/ui/tooltip';
 import DateRangePicker from '../components/ui/DateRangePicker';
-import { useKitchenOrders } from '../hooks/useKitchenOrders';
+
+const ORDER_SELECT = `
+  id,
+  order_number,
+  order_type,
+  status,
+  total,
+  subtotal,
+  tax_amount,
+  discount_amount,
+  created_at,
+  scheduled_at,
+  ready_at,
+  notes,
+  customer_name,
+  customer_phone,
+  delivery_type,
+  delivery_address,
+  delivery_fee,
+  uber_delivery_id,
+  uber_tracking_url,
+  uber_status,
+  order_items (*, order_item_variants(*), order_item_ingredients(*)),
+  payments (*)
+`;
 
 const toLocalDateStr = (date) => {
   const y = date.getFullYear()
@@ -114,7 +138,11 @@ const DashboardView = () => {
   
 
   const [weeklySparklines, setWeeklySparklines] = useState({ revenue: [], orders: [], ticket: [], visits: [] });
-  const { latestNewOrder } = useKitchenOrders();
+  // Refs leídos desde los callbacks de Realtime sin volver a suscribirse.
+  const ordersRef = useRef([]);
+  const orderRangeRef = useRef({ start: 0, end: 0 });
+  const fetchOrdersRef = useRef(null);
+  const sparklineTimerRef = useRef(null);
   const dailyColumnsRef = useRef(null);
   const touchStartXRef = useRef(null);
   const lastColumnNavigationRef = useRef(0);
@@ -281,46 +309,128 @@ const DashboardView = () => {
     fetchSparklines();
   }, [fetchSparklines]);
 
-  // Instant refresh when a new order arrives from online/WhatsApp or POS
+  // Recalcula los sparklines a lo más una vez cada 5 s, solo cuando cambian ventas.
+  const scheduleSparklinesRefresh = useCallback(() => {
+    clearTimeout(sparklineTimerRef.current);
+    sparklineTimerRef.current = setTimeout(() => fetchSparklines(), 5000);
+  }, [fetchSparklines]);
+
+  useEffect(() => () => clearTimeout(sparklineTimerRef.current), []);
+
   useEffect(() => {
-    if (latestNewOrder) {
-      fetchOrders(true);
-      fetchSparklines();
-    }
-  }, [latestNewOrder, fetchSparklines]);
+    ordersRef.current = orders;
+  }, [orders]);
 
   useEffect(() => {
     if (authLoading) return;
 
-    if (organization?.id) {
-      fetchOrders();
-
-      // Supabase Realtime subscription for instant updates on the dashboard
-      const channel = supabase
-        .channel('dashboard-orders-realtime')
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'orders' },
-          () => {
-            fetchOrders(true);
-            fetchSparklines();
-          }
-        )
-        .subscribe();
-
-      const interval = setInterval(() => {
-        fetchOrders(true);
-      }, 20000);
-
-      return () => {
-        supabase.removeChannel(channel);
-        clearInterval(interval);
-      };
-    } else {
+    if (!organization?.id) {
       setLoading(false);
       setError('No tienes una organización asignada.');
+      return;
     }
-  }, [organization?.id, authLoading, activePreset, rangeFrom, rangeTo, fetchSparklines]);
+
+    fetchOrdersRef.current?.();
+
+    const isInRange = (createdAt) => {
+      const t = new Date(createdAt).getTime();
+      const { start, end } = orderRangeRef.current;
+      return t >= start && t <= end;
+    };
+
+    // Cambios de pedidos: se aplican sobre el estado local con los datos que
+    // trae el evento, sin volver a consultar la base de datos.
+    const handleOrderChange = async (payload) => {
+      const { eventType } = payload;
+      if (import.meta.env.DEV) console.info('[dashboard realtime] orders', eventType, payload.new?.id || payload.old?.id);
+
+      if (eventType === 'DELETE') {
+        const id = payload.old?.id;
+        if (id) setOrders(prev => prev.filter(o => o.id !== id));
+        return;
+      }
+
+      const row = payload.new;
+      if (!row?.id) return;
+      const existing = ordersRef.current.find(o => o.id === row.id);
+
+      if (existing) {
+        setOrders(prev => prev.map(o => (o.id === row.id ? { ...o, ...row } : o)));
+        const affectsSales =
+          (existing.status === 'cancelled') !== (row.status === 'cancelled') ||
+          Number(existing.total) !== Number(row.total);
+        if (affectsSales) scheduleSparklinesRefresh();
+        return;
+      }
+
+      // Pedido nuevo dentro del rango visible: una sola consulta por id para
+      // traer sus ítems y pagos (el evento solo incluye la fila de orders).
+      if (eventType === 'INSERT' && isInRange(row.created_at)) {
+        const { data } = await supabase
+          .from('orders')
+          .select(ORDER_SELECT)
+          .eq('id', row.id)
+          .maybeSingle();
+        const order = data || { ...row, order_items: [], payments: [] };
+        setOrders(prev => (prev.some(o => o.id === order.id) ? prev : [order, ...prev]));
+        scheduleSparklinesRefresh();
+      }
+    };
+
+    // Pagos: payments no tiene organization_id, así que se filtra por los
+    // pedidos que ya están en pantalla (RLS limita lo que llega a esta org).
+    const handlePaymentChange = (payload) => {
+      const row = payload.eventType === 'DELETE' ? payload.old : payload.new;
+      if (!row?.order_id || !ordersRef.current.some(o => o.id === row.order_id)) return;
+      setOrders(prev => prev.map(o => {
+        if (o.id !== row.order_id) return o;
+        const others = (o.payments || []).filter(p => p.id !== row.id);
+        return { ...o, payments: payload.eventType === 'DELETE' ? others : [...others, row] };
+      }));
+    };
+
+    let wasDisconnected = false;
+    const channel = supabase
+      .channel(`dashboard-orders-${organization.id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'orders', filter: `organization_id=eq.${organization.id}` },
+        handleOrderChange
+      )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'payments' }, handlePaymentChange)
+      .subscribe((status, err) => {
+        if (import.meta.env.DEV) console.info('[dashboard realtime]', status, err?.message || '');
+        if (status === 'SUBSCRIBED') {
+          // Si la conexión se cayó, pudimos perder eventos: resincronizar una vez.
+          if (wasDisconnected) {
+            wasDisconnected = false;
+            fetchOrdersRef.current?.(true);
+            scheduleSparklinesRefresh();
+          }
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          wasDisconnected = true;
+        }
+      });
+
+    // Pestaña en segundo plano más de 2 min: el navegador puede pausar el
+    // socket, así que al volver se resincroniza una vez (sin polling).
+    let hiddenAt = null;
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+      } else if (hiddenAt && Date.now() - hiddenAt > 120000) {
+        hiddenAt = null;
+        fetchOrdersRef.current?.(true);
+        scheduleSparklinesRefresh();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      supabase.removeChannel(channel);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [organization?.id, authLoading, activePreset, rangeFrom, rangeTo, scheduleSparklinesRefresh]);
 
   const fetchOrders = async (isBackground = false) => {
     if (!isBackground) {
@@ -328,8 +438,9 @@ const DashboardView = () => {
       setError(null);
     }
     try {
-      // Activar pedidos programados cuya hora ya llegó
-      await activateDueScheduledOrders();
+      // Activar pedidos programados cuya hora ya llegó (solo en cargas completas;
+      // el cron scheduled-orders-cron se encarga del resto y Realtime avisa el cambio).
+      if (!isBackground) await activateDueScheduledOrders();
 
       const endOfDay = new Date();
       endOfDay.setHours(23, 59, 59, 999);
@@ -352,35 +463,11 @@ const DashboardView = () => {
 
       // Los límites se convierten con toISOString() (local → UTC exacto); no extender un día.
       const queryStart = new Date(startOfRange);
+      orderRangeRef.current = { start: queryStart.getTime(), end: endOfDay.getTime() };
 
       const { data, error: fetchError } = await supabase
         .from('orders')
-        .select(`
-          id,
-          order_number,
-          order_type,
-          table_id,
-          restaurant_tables(name),
-          status,
-          total,
-          subtotal,
-          tax_amount,
-          discount_amount,
-          created_at,
-          scheduled_at,
-          ready_at,
-          notes,
-          customer_name,
-          customer_phone,
-          delivery_type,
-          delivery_address,
-          delivery_fee,
-          uber_delivery_id,
-          uber_tracking_url,
-          uber_status,
-          order_items (*, order_item_variants(*), order_item_ingredients(*)),
-          payments (*)
-        `)
+        .select(ORDER_SELECT)
         .eq('organization_id', organization.id)
         .gte('created_at', queryStart.toISOString())
         .lte('created_at', endOfDay.toISOString())
@@ -409,6 +496,8 @@ const DashboardView = () => {
       setLoading(false);
     }
   };
+
+  fetchOrdersRef.current = fetchOrders;
 
   // Filter orders based on selected channel and kitchen status
   const filteredOrders = useMemo(() => {
