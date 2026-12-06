@@ -46,6 +46,7 @@ import { toast } from 'sonner';
 
 import { FullScreenSpinner, ButtonSpinner, InlineSpinner } from '@/components/ui/Spinner';
 import EmailSettingsSection from '@/components/admin/EmailSettingsSection';
+import { useAuth } from '../components/AuthContext';
 import PageHeader from '../components/ui/PageHeader';
 import Modal from '../components/ui/Modal';
 import { Button } from '@/components/ui/button';
@@ -81,6 +82,7 @@ const SettingsView = () => {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const { role } = useAuth();
   const [orgId, setOrgId] = useState(null);
   
   const [formData, setFormData] = useState({
@@ -1559,7 +1561,7 @@ const SettingsView = () => {
           {/* Coupons Tab */}
           {activeTab === 'emails' && ['owner', 'admin', 'manager'].includes(role) && (
             <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-              <EmailSettingsSection organizationId={organization?.id} canEdit={['owner', 'admin', 'manager'].includes(role)} />
+              <EmailSettingsSection organizationId={orgId} canEdit={['owner', 'admin', 'manager'].includes(role)} />
             </div>
           )}
 
