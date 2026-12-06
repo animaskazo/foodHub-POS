@@ -23,6 +23,13 @@ async function findFlowCustomerByExternalId(externalId: string) {
   return "";
 }
 
+// Evita crear una segunda suscripción sobre un cliente que ya tiene una activa o morosa en Flow.
+async function findBlockingFlowSubscription(customerId: string) {
+  const result = await flowRequest("customer/getSubscriptions", "GET", { customerId, start: 0, limit: 100 });
+  const subscriptions: Record<string, unknown>[] = Array.isArray(result.data) ? result.data : [];
+  return subscriptions.find((subscription) => Number(subscription.status) === 1 || Number(subscription.morose) === 1) || null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "Método no permitido." }, 405);
@@ -91,6 +98,14 @@ Deno.serve(async (req) => {
         customerId = await findFlowCustomerByExternalId(organizationId);
       }
       if (!customerId) throw new Error("Flow ya tiene un cliente para esta organización, pero no pudimos recuperarlo. Contacta a soporte.");
+    }
+    const blocking = await findBlockingFlowSubscription(customerId);
+    if (blocking) {
+      return json({
+        error: Number(blocking.morose) === 1
+          ? "Este negocio tiene pagos vencidos en Flow. Regulariza la suscripción antes de contratar un plan nuevo."
+          : "Este negocio ya tiene una suscripción activa en Flow. Revisa su estado antes de contratar otro plan.",
+      }, 409);
     }
 
     const redirectUrl = safeReturnUrl(req.headers.get("origin"));
