@@ -45,6 +45,7 @@ import { supabase } from '../lib/supabase';
 import { toast } from 'sonner';
 
 import { FullScreenSpinner, ButtonSpinner, InlineSpinner } from '@/components/ui/Spinner';
+import EmailSettingsSection from '@/components/admin/EmailSettingsSection';
 import PageHeader from '../components/ui/PageHeader';
 import Modal from '../components/ui/Modal';
 import { Button } from '@/components/ui/button';
@@ -1556,6 +1557,12 @@ const SettingsView = () => {
           </div>
 
           {/* Coupons Tab */}
+          {activeTab === 'emails' && ['owner', 'admin', 'manager'].includes(role) && (
+            <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+              <EmailSettingsSection organizationId={organization?.id} canEdit={['owner', 'admin', 'manager'].includes(role)} />
+            </div>
+          )}
+
           {activeTab === 'coupons' && (
             <div className="space-y-4">
               <h2 className="text-2xl font-bold text-gray-900">Cupones</h2>

@@ -25,6 +25,7 @@ import {
   DollarSign,
   Printer,
   CreditCard,
+  Mail,
   Tag,
   ChevronLeft,
   MessageCircle,
@@ -461,6 +462,21 @@ className={({ isActive }) =>
                       Pasarela de pago
                     </NavLink>
                   </li>
+                  {['owner', 'admin', 'manager'].includes(role) && (
+                    <li>
+                      <NavLink
+                        to="/settings?tab=emails"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className={({ isActive }) => {
+                          const isMatch = window.location.pathname === '/settings' && window.location.search === '?tab=emails';
+                          return `flex items-center gap-3 px-3 py-2 rounded-lg text-[12px] font-medium transition-colors ${isMatch ? 'bg-gray-100 text-black' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`;
+                        }}
+                      >
+                        <Mail className="h-[18px] w-[18px]" />
+                        Correos
+                      </NavLink>
+                    </li>
+                  )}
                   <li>
                     <NavLink
                       to="/settings?tab=coupons"

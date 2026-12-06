@@ -513,6 +513,7 @@ async function sendBusinessSaleNotification({ order, cartItems, orgData, branchD
       type: 'sale_notification',
       email: orgEmail || null,
       data: {
+        organization_id: orgData?.id,
         order_number: order.order_number,
         order_type: channel,
         channel,

@@ -1,0 +1,190 @@
+import React, { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { Mail } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+import { Spinner } from '@/components/ui/Spinner';
+import Skeleton from '@/components/ui/Skeleton';
+import {
+  EMAIL_CHANNELS,
+  getEmailSettings,
+  setEmailSettings,
+} from '../../services/emailSettingsService';
+
+const EMAIL_ROWS = [
+  { key: 'sale_notification_channels', title: 'Aviso de cada venta', description: 'Te llega un resumen de cada venta.' },
+  { key: 'customer_receipt_channels', title: 'Confirmación de pedido', description: 'El cliente recibe el detalle de su compra.' },
+  { key: 'order_ready_channels', title: 'Pedido listo', description: 'Avisa al cliente cuando puede retirar o va en camino.' },
+];
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function summarize(channels = []) {
+  if (channels.length === 0) return 'Apagado';
+  if (channels.length === EMAIL_CHANNELS.length) return 'Todos';
+  const labels = EMAIL_CHANNELS.filter((c) => channels.includes(c.key)).map((c) => c.label);
+  if (labels.length === 1) return `Solo ${labels[0].toLowerCase()}`;
+  return `${labels.slice(0, -1).join(', ')} y ${labels[labels.length - 1].toLowerCase()}`;
+}
+
+function toastFor(error) {
+  const message = String(error?.message || '');
+  if (/correo/i.test(message) && /inv[aá]lid/i.test(message)) {
+    toast.error('Correo inválido', { description: 'Revisa el formato del correo.' });
+  } else if (/permiso/i.test(message)) {
+    toast.error('Sin permiso', { description: 'Solo el dueño o un administrador puede cambiar esto.' });
+  } else {
+    toast.error('No se pudo guardar', { description: 'Revisa tu conexión e inténtalo de nuevo.' });
+  }
+}
+
+export default function EmailSettingsSection({ organizationId, canEdit }) {
+  const [settings, setSettings] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [savingKey, setSavingKey] = useState(null);
+  const [recipient, setRecipient] = useState('');
+  const [recipientError, setRecipientError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      setLoading(true);
+      try {
+        const config = await getEmailSettings(organizationId);
+        if (cancelled) return;
+        setSettings(config);
+        setRecipient(config.sale_notification_to || '');
+      } catch {
+        if (!cancelled) toast.error('No se pudo cargar la configuración de correos');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    if (organizationId) load();
+    return () => { cancelled = true; };
+  }, [organizationId]);
+
+  const save = async (key, prefs) => {
+    setSavingKey(key);
+    try {
+      const updated = await setEmailSettings(prefs);
+      setSettings(updated);
+      return true;
+    } catch (error) {
+      toastFor(error);
+      return false;
+    } finally {
+      setSavingKey(null);
+    }
+  };
+
+  const toggleChannel = (rowKey, channel, checked) => {
+    const current = settings?.[rowKey] || [];
+    const next = checked
+      ? EMAIL_CHANNELS.map((c) => c.key).filter((k) => current.includes(k) || k === channel)
+      : current.filter((k) => k !== channel);
+    save(`${rowKey}:${channel}`, { [rowKey]: next });
+  };
+
+  const saveRecipient = async () => {
+    const value = recipient.trim();
+    if (value && !EMAIL_RE.test(value)) {
+      setRecipientError('Revisa el formato del correo.');
+      return;
+    }
+    setRecipientError('');
+    if (value === (settings?.sale_notification_to || '')) return;
+    const ok = await save('sale_notification_to', { sale_notification_to: value || null });
+    if (!ok) setRecipient(settings?.sale_notification_to || '');
+  };
+
+  const disabled = !canEdit || savingKey !== null;
+
+  if (loading || !settings) {
+    return (
+      <div className="p-6 md:p-8 space-y-6" aria-busy="true">
+        <Skeleton className="h-6 w-40" />
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-24 w-full" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6 md:p-8 space-y-8 animate-in fade-in">
+      <div>
+        <div className="flex items-center gap-3">
+          <Mail className="h-5 w-5 text-gray-700" />
+          <h3 className="font-bold text-gray-900 text-lg">Correos</h3>
+        </div>
+        <p className="text-gray-500 text-sm mt-1">
+          Elige qué correos se envían según cómo se entrega cada venta: app, POS web, tienda online y WhatsApp.
+        </p>
+      </div>
+
+      {EMAIL_ROWS.map((row) => {
+        const channels = settings[row.key] || [];
+        return (
+          <div key={row.key} className="border border-gray-200 rounded-2xl p-5 space-y-4">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="font-semibold text-gray-900">{row.title}</p>
+                <p className="text-gray-500 text-sm mt-1">{row.description}</p>
+              </div>
+              <span className="text-xs font-medium text-gray-600 bg-gray-100 rounded-full px-3 py-1 whitespace-nowrap">
+                {summarize(channels)}
+              </span>
+            </div>
+
+            <div className="divide-y divide-gray-100">
+              {EMAIL_CHANNELS.map((channel) => {
+                const key = `${row.key}:${channel.key}`;
+                return (
+                  <div key={channel.key} className="flex items-center justify-between gap-4 py-3">
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">{channel.label}</p>
+                      <p className="text-xs text-gray-500">{channel.description}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {savingKey === key && <Spinner size="xs" />}
+                      <Switch
+                        checked={channels.includes(channel.key)}
+                        disabled={disabled}
+                        onCheckedChange={(checked) => toggleChannel(row.key, channel.key, checked)}
+                        aria-label={`${row.title}: ${channel.label}`}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {row.key === 'sale_notification_channels' && (
+              <div className="pt-2">
+                <label htmlFor="sale-notification-to" className="text-sm font-semibold text-gray-700 mb-2 block">Enviar a</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="sale-notification-to"
+                    type="email"
+                    value={recipient}
+                    disabled={disabled}
+                    placeholder="Correo del negocio"
+                    onChange={(e) => { setRecipient(e.target.value); setRecipientError(''); }}
+                    onBlur={saveRecipient}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); saveRecipient(); } }}
+                    className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-black transition-all disabled:opacity-60"
+                  />
+                  {savingKey === 'sale_notification_to' && <Spinner size="xs" />}
+                </div>
+                {recipientError
+                  ? <p className="text-xs text-red-600 mt-1">{recipientError}</p>
+                  : <p className="text-xs text-gray-500 mt-1">Vacío = el correo del negocio.</p>}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+

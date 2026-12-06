@@ -8,6 +8,26 @@ const corsHeaders = {
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
 
+const EMAIL_PREF_DEFAULTS: Record<string, unknown> = {
+  sale_notification_channels: ['delivery', 'pickup', 'local'],
+  sale_notification_to: null,
+  customer_receipt_channels: ['delivery', 'pickup'],
+  order_ready_channels: ['delivery', 'pickup'],
+}
+
+const CHANNEL_PREF_KEY: Record<string, string> = {
+  sale_notification: 'sale_notification_channels',
+  order_confirmed: 'customer_receipt_channels',
+  order_ready: 'order_ready_channels',
+}
+
+// Misma regla que pos_receipts.order_channel.
+function orderChannel(data: Record<string, any>) {
+  if (data?.delivery_type === 'delivery') return 'delivery'
+  if (data?.delivery_type === 'local' || data?.order_type === 'table') return 'local'
+  return 'pickup'
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -15,6 +35,33 @@ serve(async (req) => {
 
   try {
     let { type, email, data } = await req.json()
+
+    // Preferencias de correo por canal (organizations.settings->'emails').
+    // Sin organization_id no se filtra: se envía como antes.
+    let overrideRecipient: string | null = null
+    const prefKey = CHANNEL_PREF_KEY[type]
+    const prefOrgId = data?.organization_id ?? data?.organization?.id
+    const prefUrl = Deno.env.get('SUPABASE_URL')
+    const prefServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+    if (prefKey && prefOrgId && prefUrl && prefServiceKey) {
+      const prefAdmin = createClient(prefUrl, prefServiceKey)
+      const { data: prefOrg } = await prefAdmin
+        .from('organizations')
+        .select('settings')
+        .eq('id', prefOrgId)
+        .maybeSingle()
+      const prefs: Record<string, any> = { ...EMAIL_PREF_DEFAULTS, ...((prefOrg?.settings as any)?.emails || {}) }
+      const allowed = Array.isArray(prefs[prefKey]) ? prefs[prefKey] : []
+      if (!allowed.includes(orderChannel(data))) {
+        return new Response(JSON.stringify({ skipped: true, reason: 'channel_disabled' }), {
+          status: 200,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+      if (type === 'sale_notification' && typeof prefs.sale_notification_to === 'string' && prefs.sale_notification_to.trim()) {
+        overrideRecipient = prefs.sale_notification_to.trim()
+      }
+    }
     
     // Para el aviso de bienvenida se permite invocar solo con organization_id:
     // se resuelve el email y nombre del dueño más el nombre del negocio.
@@ -75,6 +122,10 @@ serve(async (req) => {
           }
         }
       }
+    }
+
+    if (overrideRecipient) {
+      email = overrideRecipient
     }
 
     if (!email) {
