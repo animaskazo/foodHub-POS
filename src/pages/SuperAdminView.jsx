@@ -17,6 +17,7 @@ import KlapReconciliationTab from '../components/superadmin/KlapReconciliationTa
 import OrgBrandingTab from '../components/superadmin/OrgBrandingTab';
 import OrgHoursTab from '../components/superadmin/OrgHoursTab';
 import OrgFreeAccess from '../components/superadmin/OrgFreeAccess';
+import OrgFlowStatus from '../components/superadmin/OrgFlowStatus';
 import ProductImageFallback from '../components/ui/ProductImageFallback';
 import { getPaymentMethod } from '../utils/orderUtils';
 import { getCategories, quickUpdateCategoryStatus, deleteCategory, duplicateCategory } from '../services/catalogService';
@@ -1147,6 +1148,7 @@ const SuperAdminView = () => {
                   </dl>
 
                   <OrgFreeAccess key={selectedOrganization.id} organizationId={selectedOrganization.id} />
+                  <OrgFlowStatus key={`flow-${selectedOrganization.id}`} organizationId={selectedOrganization.id} />
                 </div>
               )}
 
