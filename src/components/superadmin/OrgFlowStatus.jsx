@@ -23,13 +23,10 @@ export default function OrgFlowStatus({ organizationId }) {
     const load = async () => {
       setLoading(true);
       setError('');
-      const { data, error: readError } = await supabase.from('organization_subscriptions')
-        .select('status, flow_customer_id, flow_subscription_id, flow_status, flow_morose, flow_plan_name, next_payment_at, current_period_end, last_flow_sync_at, payment_failure_reason')
-        .eq('organization_id', organizationId)
-        .maybeSingle();
+      const { data, error: readError } = await supabase.rpc('get_org_flow_status', { p_organization_id: organizationId });
       if (cancelled) return;
       if (readError) setError('No se pudo leer el estado de Flow.');
-      setRecord(data || null);
+      setRecord(Array.isArray(data) ? (data[0] || null) : (data || null));
       setLoading(false);
     };
     load();
