@@ -316,6 +316,8 @@ const OrderView = () => {
                   type: 'order_confirmed',
                   email: customerForm.email,
                   data: {
+                    organization_id: org?.id,
+                    order_type: order.order_type,
                     order_number: order.order_number,
                     order_id: order.id,
                     delivery_type: order.delivery_type,
@@ -828,6 +830,8 @@ const OrderView = () => {
           type: 'order_confirmed',
           email: customerForm.email,
           data: {
+            organization_id: org?.id,
+            order_type: order.order_type,
             order_number: order.order_number,
             order_id: order.id,
             // Triple modo: el template espera delivery_type legacy (pickup|delivery)

@@ -515,6 +515,8 @@ export const updateOrderStatus = async (orderId, status) => {
             order_type: order.order_type,
             delivery_type: order.delivery_type,
             delivery_address: order.delivery_address,
+            organization_id: orgData?.id || order.organization_id,
+            order_type: order.order_type,
             customer_name: order.customer_name || 'Cliente',
             total: order.total,
             subtotal: order.total - (order.delivery_fee || 0),

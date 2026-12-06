@@ -246,6 +246,7 @@ async function confirmOrder(cart: unknown, customer: any, delivery: any, context
   // Send confirmation email to customer
   if (customerEmail) {
     const emailData = {
+      organization_id: context.organization.id,
       order_number: order.order_number,
       order_type: orderType,
       delivery_type: deliveryType,
@@ -284,6 +285,7 @@ async function confirmOrder(cart: unknown, customer: any, delivery: any, context
   // Send sale notification email to the business (non-blocking)
   const orgEmail = (context.organization as any).email;
   const businessEmailData = {
+    organization_id: context.organization.id,
     order_number: order.order_number,
     order_type: orderType,
     channel: 'whatsapp',
