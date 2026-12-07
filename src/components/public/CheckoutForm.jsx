@@ -152,6 +152,9 @@ export const formatChileanPhone = (value) => {
   }
 };
 
+// Flow no procesa pagos por debajo de este monto en CLP.
+const FLOW_MIN_AMOUNT = 1000;
+
 const CheckoutForm = ({ onSubmit, isSubmitting, totalAmount, acceptsOnlinePayments = true, acceptsFlowPayments = false, acceptsLocalPayments = true, organizationId, org, cartItems = [], isOpen = true, tableName = null }) => {
   const inTableMode = !!tableName;
   const uberEnabled = org?.uber_enabled !== false;
@@ -243,8 +246,9 @@ const CheckoutForm = ({ onSubmit, isSubmitting, totalAmount, acceptsOnlinePaymen
     isOwnDelivery && matchedZone && matchedZone.min_order != null
       ? matchedZone.min_order
       : (org?.delivery_min_order || 0);
+  const flowAvailable = acceptsFlowPayments === true && totalAmount >= FLOW_MIN_AMOUNT;
   const belowDeliveryMin = isAnyDelivery && effectiveDeliveryMin > 0 && totalAmount < effectiveDeliveryMin;
-  const uberOnlineBlocked = isUberDelivery && !(acceptsOnlinePayments === true || acceptsFlowPayments === true);
+  const uberOnlineBlocked = isUberDelivery && !(acceptsOnlinePayments === true || flowAvailable);
   const [scheduleDate, setScheduleDate] = useState(() => dateInput(new Date()));
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
   const scheduleSlots = getSlots(org, scheduleDate);
@@ -273,7 +277,7 @@ const CheckoutForm = ({ onSubmit, isSubmitting, totalAmount, acceptsOnlinePaymen
 
   useEffect(() => {
     const klapOn = acceptsOnlinePayments === true;
-    const flowOn = acceptsFlowPayments === true;
+    const flowOn = flowAvailable;
     const onlineEnabled = klapOn || flowOn;
     const localEnabled = acceptsLocalPayments !== false && !isUberDelivery;
     if (form.paymentMethod === 'online' && form.onlineProvider === 'klap' && !klapOn && flowOn) {
@@ -287,7 +291,7 @@ const CheckoutForm = ({ onSubmit, isSubmitting, totalAmount, acceptsOnlinePaymen
     } else if (!onlineEnabled && form.paymentMethod === 'online') {
       setForm(f => ({ ...f, paymentMethod: 'local' }));
     }
-  }, [acceptsOnlinePayments, acceptsFlowPayments, acceptsLocalPayments, form.paymentMethod, form.onlineProvider, isUberDelivery]);
+  }, [acceptsOnlinePayments, flowAvailable, acceptsLocalPayments, form.paymentMethod, form.onlineProvider, isUberDelivery]);
 
   // En modo mesa el pedido siempre es retiro en el local y sin programar
   useEffect(() => {
@@ -1101,7 +1105,7 @@ if (!forcedMethod && isValidatedAddress && !preFetchedCoords) return;
                   />
                 </label>
               )}
-              {acceptsFlowPayments && (
+              {flowAvailable && (
                 <label
                   onClick={() => { update('paymentMethod', 'online'); update('onlineProvider', 'flow'); }}
                   className={`flex items-center justify-between p-3.5 rounded-2xl border-2 transition-all cursor-pointer ${form.paymentMethod === 'online' && form.onlineProvider === 'flow'

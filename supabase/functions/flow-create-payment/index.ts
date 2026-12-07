@@ -24,6 +24,7 @@ Deno.serve(async (req) => {
     // El monto sale siempre de la base, nunca del cliente.
     const amount = Math.round(Number(order.total) || 0);
     if (amount <= 0) return json({ error: "El monto del pedido no es válido." }, 400);
+    if (amount < 1000) return json({ error: "Flow solo acepta pagos desde $1.000 CLP." }, 400);
 
     const creds = await resolveFlowCredentials(sb, order.organization_id);
     const commerceOrder = `${order.id}-${Date.now().toString(36).slice(-6)}`;
