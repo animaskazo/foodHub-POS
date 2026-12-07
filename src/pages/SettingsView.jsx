@@ -894,6 +894,11 @@ const SettingsView = () => {
                       description="Permite que tus clientes paguen con efectivo o tarjeta al retirar o recibir su pedido."
                       control={(labelProps) => <Switch {...labelProps} checked={formData.accepts_local_payments !== false} onCheckedChange={(checked) => setFormData({...formData, accepts_local_payments: checked})} />}
                     />
+                    <div className="space-y-4 rounded-2xl border border-gray-200 p-4">
+                      <div>
+                        <h4 className="text-sm font-bold text-gray-900">Pasarelas de pago</h4>
+                        <p className="text-xs text-gray-500">Activa las pasarelas para tu tienda online. El cliente elige cuál usar al pagar.</p>
+                      </div>
                     <SettingsOptionRow
                       className="rounded-2xl border border-gray-200 bg-gray-50 p-4"
                       title="Habilitar Pago en Línea (Klap)"
@@ -906,6 +911,8 @@ const SettingsView = () => {
                       description="Permite que tus clientes elijan pagar con Flow en la web. Puedes tener Klap y Flow activos al mismo tiempo."
                       control={(labelProps) => <Switch {...labelProps} checked={formData.flow_payments_enabled === true} onCheckedChange={(checked) => setFormData({...formData, flow_payments_enabled: checked})} />}
                     />
+                      {['owner', 'admin'].includes(role) && <FlowCredentialsSection />}
+                    </div>
                     <SettingsOptionRow
                       className="rounded-2xl border border-gray-200 bg-gray-50 p-4"
                       title="Ocultar Pedidos Cancelados"
@@ -914,8 +921,6 @@ const SettingsView = () => {
                     />
                   </div>
                 </div>
-
-                {['owner', 'admin'].includes(role) && <FlowCredentialsSection />}
 
                 {/* BLOQUE 5: Código QR del Menú */}
                 {formData.slug && (
