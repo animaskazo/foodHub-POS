@@ -1,3 +1,4 @@
+import ReviewView from './pages/ReviewView';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import React, { useMemo } from 'react';
 import Layout from './components/Layout';
@@ -68,6 +69,7 @@ function App() {
           <Routes>
             <Route path="/" element={<OrderView />} />
             <Route path="/order/:slug" element={<OrderView />} />
+        <Route path="/review/:token" element={<ReviewView />} />
             <Route path="*" element={<OrderView />} />
           </Routes>
           <Toaster position="bottom-right" richColors expand={false} offset="80px" />
@@ -116,6 +118,7 @@ function App() {
         <Route path="/pos" element={<PosView />} />
         <Route path="/kitchen" element={<KitchenView />} />
         <Route path="/order/:slug" element={<OrderView />} />
+        <Route path="/review/:token" element={<ReviewView />} />
         <Route path="/subscription-confirmation" element={<SubscriptionConfirmation />} />
         <Route path="/categories/:id" element={<CreateCategoryView />} />
         <Route path="/products/:id" element={<CreateProductView />} />

@@ -721,6 +721,14 @@ serve(async (req) => {
   </table>
 </body>
 </html>`
+    } else if (type === 'review_request') {
+      const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string))
+      const orgName = esc(data.organization?.name || 'FoodHub')
+      const orderNumber = esc(data.order_number || '')
+      const customerName = esc(data.customer_name || '')
+      const reviewUrl = String(data.review_url || '')
+      subject = `¿Cómo estuvo tu pedido ${data.order_number || ''}?`
+      html = `<!DOCTYPE html><html><body style="margin:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px;"><table role="presentation" width="100%" style="max-width:560px;background:#ffffff;border-radius:16px;padding:32px;" cellpadding="0" cellspacing="0"><tr><td><p style="margin:0 0 8px;color:#6b7280;font-size:13px;">${orgName}</p><h1 style="margin:0 0 16px;font-size:22px;color:#111827;">${customerName ? `Hola ${customerName}, ` : ''}¿cómo estuvo tu pedido ${orderNumber}?</h1><p style="margin:0 0 24px;color:#374151;font-size:15px;line-height:1.5;">Tu opinión nos ayuda a mejorar. Toma un minuto para calificarnos.</p><a href="${reviewUrl}" style="display:inline-block;background:#000000;color:#ffffff;text-decoration:none;font-weight:bold;padding:14px 24px;border-radius:999px;font-size:15px;">Dejar mi reseña</a></td></tr></table></td></tr></table></body></html>`
     } else if (type === 'new_user_signup') {
       // Aviso interno al administrador cuando se registra un usuario nuevo
       const userName = data.user_name || 'Sin nombre'

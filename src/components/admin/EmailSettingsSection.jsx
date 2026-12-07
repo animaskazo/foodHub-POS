@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Mail } from 'lucide-react';
+import ReviewRequestSettings from './ReviewRequestSettings';
 import { Switch } from '@/components/ui/switch';
 import { Spinner } from '@/components/ui/Spinner';
 import Skeleton from '@/components/ui/Skeleton';
@@ -112,6 +113,7 @@ export default function EmailSettingsSection({ organizationId, canEdit }) {
 
   return (
     <div className="p-6 md:p-8 space-y-8 animate-in fade-in">
+      <ReviewRequestSettings organizationId={organizationId} canEdit={canEdit} />
       <div>
         <div className="flex items-center gap-3">
           <Mail className="h-5 w-5 text-gray-700" />
