@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
       amount,
       email,
       urlConfirmation: `${base}/functions/v1/flow-payment-webhook`,
-      urlReturn: returnUrl,
+      urlReturn: `${base}/functions/v1/flow-payment-return?returnTo=${encodeURIComponent(returnUrl)}`,
     });
     if (!payment.url || !payment.token) throw new Error("Flow no devolvió la URL de pago.");
 
