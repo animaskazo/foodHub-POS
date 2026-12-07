@@ -165,11 +165,11 @@ const OrderConfirmation = ({ order, org }) => {
                       : 'Despacho a Domicilio')
                   : 'Retiro en local'} 
                 {' · '} 
-                {dbOrder?.payments?.[0]?.method === 'online_gateway' ? 'Pagado online' : 'Pago al recibir'}
+                {dbOrder?.payments?.[0]?.method === 'online_gateway' ? (dbOrder?.payments?.[0]?.payment_details?.provider === 'flow' ? 'Pagado con Flow' : 'Pagado con Klap') : 'Pago al recibir'}
               </p>
               {dbOrder?.payments?.[0]?.reference_code && (
                 <p className="text-xs text-gray-500 mt-0.5">
-                  ID de transacción Klap: {dbOrder.payments[0].reference_code}
+                  ID de transacción {dbOrder?.payments?.[0]?.payment_details?.provider === 'flow' ? 'Flow' : 'Klap'}: {dbOrder.payments[0].reference_code}
                 </p>
               )}
               {dbOrder?.delivery_type === 'delivery' ? (

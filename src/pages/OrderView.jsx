@@ -280,7 +280,7 @@ const OrderView = () => {
               if (order.payments?.[0]?.status === 'pending') {
                 const { error: payUpdateError } = await supabase
                   .from('payments')
-                  .update({ status: 'paid', reference_code: klapOrderId || flowToken, method: 'online_gateway' })
+                  .update({ status: 'paid', reference_code: klapOrderId || flowToken, method: 'online_gateway', ...(flowToken ? { payment_details: { provider: 'flow' } } : {}) })
                   .eq('order_id', order.id);
                 if (!payUpdateError) order.payments[0].status = 'paid';
               }

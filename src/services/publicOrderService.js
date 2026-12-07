@@ -566,7 +566,7 @@ export const getPublicOrderById = async (orderId) => {
       uber_delivery_id,
       uber_tracking_url,
       uber_status,
-      payments ( method, reference_code ),
+      payments ( method, reference_code, payment_details ),
       order_items (
         id,
         parent_item_id,

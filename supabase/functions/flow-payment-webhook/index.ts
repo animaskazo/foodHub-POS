@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
 
     const result = await confirmFlowOrderPayment(sb, token, orderId);
     if (result.isApproved) {
-      await sb.from("payments").update({ status: "paid", reference_code: token, method: "online_gateway" })
+      await sb.from("payments").update({ status: "paid", reference_code: token, method: "online_gateway", payment_details: { provider: "flow" } })
         .eq("order_id", orderId).eq("status", "pending");
       await sb.from("orders").update({ status: "confirmed" }).eq("id", orderId).eq("status", "pending");
     }
