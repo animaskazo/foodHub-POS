@@ -1,5 +1,5 @@
 import { adminClient, CORS, flowRequest, json } from "../_shared/flow.ts";
-import { UUID_RE } from "../_shared/flow-payments.ts";
+import { resolveFlowCredentials, UUID_RE } from "../_shared/flow-payments.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -15,7 +15,7 @@ Deno.serve(async (req) => {
 
     const sb = adminClient();
     const { data: order, error } = await sb.from("orders")
-      .select("id, order_number, total, status")
+      .select("id, order_number, total, status, organization_id")
       .eq("id", orderId)
       .maybeSingle();
     if (error) throw error;
@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
     const amount = Math.round(Number(order.total) || 0);
     if (amount <= 0) return json({ error: "El monto del pedido no es válido." }, 400);
 
-    // commerceOrder empieza con el id del pedido (verificado al confirmar); máximo 45 caracteres.
+    const creds = await resolveFlowCredentials(sb, order.organization_id);
     const commerceOrder = `${order.id}-${Date.now().toString(36).slice(-6)}`;
     const base = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
     const payment = await flowRequest("payment/create", "POST", {
@@ -34,9 +34,9 @@ Deno.serve(async (req) => {
       currency: "CLP",
       amount,
       email,
-      urlConfirmation: `${base}/functions/v1/flow-payment-webhook`,
+      urlConfirmation: `${base}/functions/v1/flow-payment-webhook?orderId=${order.id}`,
       urlReturn: `${base}/functions/v1/flow-payment-return?returnTo=${encodeURIComponent(returnUrl)}`,
-    });
+    }, creds);
     if (!payment.url || !payment.token) throw new Error("Flow no devolvió la URL de pago.");
 
     const token = String(payment.token);

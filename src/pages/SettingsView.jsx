@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 
 import { SettingsOptionRow } from '../components/ui/SettingsOptionRow';
+import FlowCredentialsSection from '../components/admin/FlowCredentialsSection';
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
@@ -913,6 +914,8 @@ const SettingsView = () => {
                     />
                   </div>
                 </div>
+
+                {['owner', 'admin'].includes(role) && <FlowCredentialsSection />}
 
                 {/* BLOQUE 5: Código QR del Menú */}
                 {formData.slug && (
