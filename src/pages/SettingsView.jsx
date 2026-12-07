@@ -98,6 +98,7 @@ const SettingsView = () => {
     store_lat: null,
     store_lng: null,
     accepts_online_payments: true,
+    flow_payments_enabled: false,
     online_payments_allowed: false,
     accepts_local_payments: true,
     hide_cancelled_orders: false
@@ -381,6 +382,7 @@ const SettingsView = () => {
           store_lat: orgData.store_lat || null,
           store_lng: orgData.store_lng || null,
           accepts_online_payments: orgData.accepts_online_payments !== false,
+          flow_payments_enabled: orgData.flow_payments_enabled === true,
           online_payments_allowed: orgData.online_payments_allowed === true,
           accepts_local_payments: orgData.accepts_local_payments !== false,
           hide_cancelled_orders: orgData.hide_cancelled_orders === true
@@ -483,6 +485,7 @@ const SettingsView = () => {
         store_lat: formData.store_lat,
         store_lng: formData.store_lng,
         accepts_online_payments: formData.accepts_online_payments,
+        flow_payments_enabled: formData.flow_payments_enabled,
         accepts_local_payments: formData.accepts_local_payments !== false,
         hide_cancelled_orders: formData.hide_cancelled_orders === true
       });
@@ -895,6 +898,12 @@ const SettingsView = () => {
                       title="Habilitar Pago en Línea (Klap)"
                       description="Permite que tus clientes paguen con tarjetas de crédito o débito a través de la web."
                       control={(labelProps) => <Switch {...labelProps} checked={formData.accepts_online_payments !== false} onCheckedChange={(checked) => setFormData({...formData, accepts_online_payments: checked})} />}
+                    />
+                    <SettingsOptionRow
+                      className="rounded-2xl border border-gray-200 bg-gray-50 p-4"
+                      title="Habilitar Pago en Línea (Flow)"
+                      description="Permite que tus clientes elijan pagar con Flow en la web. Puedes tener Klap y Flow activos al mismo tiempo."
+                      control={(labelProps) => <Switch {...labelProps} checked={formData.flow_payments_enabled === true} onCheckedChange={(checked) => setFormData({...formData, flow_payments_enabled: checked})} />}
                     />
                     <SettingsOptionRow
                       className="rounded-2xl border border-gray-200 bg-gray-50 p-4"

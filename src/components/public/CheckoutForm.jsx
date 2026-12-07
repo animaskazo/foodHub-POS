@@ -152,7 +152,7 @@ export const formatChileanPhone = (value) => {
   }
 };
 
-const CheckoutForm = ({ onSubmit, isSubmitting, totalAmount, acceptsOnlinePayments = true, acceptsLocalPayments = true, organizationId, org, cartItems = [], isOpen = true, tableName = null }) => {
+const CheckoutForm = ({ onSubmit, isSubmitting, totalAmount, acceptsOnlinePayments = true, acceptsFlowPayments = false, acceptsLocalPayments = true, organizationId, org, cartItems = [], isOpen = true, tableName = null }) => {
   const inTableMode = !!tableName;
   const uberEnabled = org?.uber_enabled !== false;
   // ── Triple deliveryType (pickup|own|uber): modos ofrecidos por el local ──
@@ -189,7 +189,7 @@ const CheckoutForm = ({ onSubmit, isSubmitting, totalAmount, acceptsOnlinePaymen
           phone: parsed.phone || '',
           email: parsed.email || '',
           notes: '',
-          paymentMethod: 'local',
+          paymentMethod: 'local', onlineProvider: 'klap',
           deliveryType: 'pickup',
           deliveryAddress: '',
           deliveryNotes: '',
@@ -209,7 +209,7 @@ const CheckoutForm = ({ onSubmit, isSubmitting, totalAmount, acceptsOnlinePaymen
       phone: '',
       email: '',
       notes: '',
-      paymentMethod: 'local',
+      paymentMethod: 'local', onlineProvider: 'klap',
       deliveryType: 'pickup',
       deliveryAddress: '',
       deliveryNotes: '',
@@ -244,7 +244,7 @@ const CheckoutForm = ({ onSubmit, isSubmitting, totalAmount, acceptsOnlinePaymen
       ? matchedZone.min_order
       : (org?.delivery_min_order || 0);
   const belowDeliveryMin = isAnyDelivery && effectiveDeliveryMin > 0 && totalAmount < effectiveDeliveryMin;
-  const uberOnlineBlocked = isUberDelivery && acceptsOnlinePayments !== true;
+  const uberOnlineBlocked = isUberDelivery && !(acceptsOnlinePayments === true || acceptsFlowPayments === true);
   const [scheduleDate, setScheduleDate] = useState(() => dateInput(new Date()));
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
   const scheduleSlots = getSlots(org, scheduleDate);
@@ -272,15 +272,22 @@ const CheckoutForm = ({ onSubmit, isSubmitting, totalAmount, acceptsOnlinePaymen
   const [isValidatedAddress, setIsValidatedAddress] = useState(false);
 
   useEffect(() => {
-    const onlineEnabled = acceptsOnlinePayments === true;
+    const klapOn = acceptsOnlinePayments === true;
+    const flowOn = acceptsFlowPayments === true;
+    const onlineEnabled = klapOn || flowOn;
     const localEnabled = acceptsLocalPayments !== false && !isUberDelivery;
+    if (form.paymentMethod === 'online' && form.onlineProvider === 'klap' && !klapOn && flowOn) {
+      setForm(f => ({ ...f, onlineProvider: 'flow' }));
+    } else if (form.paymentMethod === 'online' && form.onlineProvider === 'flow' && !flowOn && klapOn) {
+      setForm(f => ({ ...f, onlineProvider: 'klap' }));
+    }
     if (!onlineEnabled && !localEnabled) return;
     if (!localEnabled && form.paymentMethod === 'local') {
       setForm(f => ({ ...f, paymentMethod: 'online' }));
     } else if (!onlineEnabled && form.paymentMethod === 'online') {
       setForm(f => ({ ...f, paymentMethod: 'local' }));
     }
-  }, [acceptsOnlinePayments, acceptsLocalPayments, form.paymentMethod, isUberDelivery]);
+  }, [acceptsOnlinePayments, acceptsFlowPayments, acceptsLocalPayments, form.paymentMethod, form.onlineProvider, isUberDelivery]);
 
   // En modo mesa el pedido siempre es retiro en el local y sin programar
   useEffect(() => {
@@ -1070,25 +1077,52 @@ if (!forcedMethod && isValidatedAddress && !preFetchedCoords) return;
 
               {acceptsOnlinePayments && (
                 <label
-                  onClick={() => update('paymentMethod', 'online')}
-                  className={`flex items-center justify-between p-3.5 rounded-2xl border-2 transition-all cursor-pointer ${form.paymentMethod === 'online'
+                  onClick={() => { update('paymentMethod', 'online'); update('onlineProvider', 'klap'); }}
+                  className={`flex items-center justify-between p-3.5 rounded-2xl border-2 transition-all cursor-pointer ${form.paymentMethod === 'online' && form.onlineProvider === 'klap'
                       ? 'bg-white border-black shadow-sm'
                       : 'bg-gray-50/50 border-gray-200 hover:border-gray-300'
                     }`}
                 >
                   <div className="flex items-center gap-2.5">
-                    <CreditCard className={`h-4.5 w-4.5 transition-colors ${form.paymentMethod === 'online' ? 'text-gray-900' : 'text-gray-400'}`} />
-                    <div className="flex items-center gap-1.5">
-                      <span className={`text-sm font-bold ${form.paymentMethod === 'online' ? 'text-gray-900' : 'text-gray-500'}`}>
-                        Pagar Online - Puedes usar Apple Pay o Google Pay
+                    <CreditCard className={`h-4.5 w-4.5 transition-colors ${form.paymentMethod === 'online' && form.onlineProvider === 'klap' ? 'text-gray-900' : 'text-gray-400'}`} />
+                    <div className="flex flex-col">
+                      <span className={`text-sm font-bold ${form.paymentMethod === 'online' && form.onlineProvider === 'klap' ? 'text-gray-900' : 'text-gray-500'}`}>
+                        Pagar con Klap
                       </span>
+                      <span className="text-xs text-gray-500">Tarjeta, Apple Pay o Google Pay</span>
                     </div>
                   </div>
                   <input
                     type="radio"
-                    name="paymentMethod"
-                    checked={form.paymentMethod === 'online'}
-                    onChange={() => { }} // Handled by container click
+                    name="onlineProvider"
+                    checked={form.paymentMethod === 'online' && form.onlineProvider === 'klap'}
+                    onChange={() => { }}
+                    className="h-4 w-4 accent-black text-black border-gray-300 focus:ring-black"
+                  />
+                </label>
+              )}
+              {acceptsFlowPayments && (
+                <label
+                  onClick={() => { update('paymentMethod', 'online'); update('onlineProvider', 'flow'); }}
+                  className={`flex items-center justify-between p-3.5 rounded-2xl border-2 transition-all cursor-pointer ${form.paymentMethod === 'online' && form.onlineProvider === 'flow'
+                      ? 'bg-white border-black shadow-sm'
+                      : 'bg-gray-50/50 border-gray-200 hover:border-gray-300'
+                    }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <CreditCard className={`h-4.5 w-4.5 transition-colors ${form.paymentMethod === 'online' && form.onlineProvider === 'flow' ? 'text-gray-900' : 'text-gray-400'}`} />
+                    <div className="flex flex-col">
+                      <span className={`text-sm font-bold ${form.paymentMethod === 'online' && form.onlineProvider === 'flow' ? 'text-gray-900' : 'text-gray-500'}`}>
+                        Pagar con Flow
+                      </span>
+                      <span className="text-xs text-gray-500">Tarjeta de crédito o débito</span>
+                    </div>
+                  </div>
+                  <input
+                    type="radio"
+                    name="onlineProvider"
+                    checked={form.paymentMethod === 'online' && form.onlineProvider === 'flow'}
+                    onChange={() => { }}
                     className="h-4 w-4 accent-black text-black border-gray-300 focus:ring-black"
                   />
                 </label>
