@@ -742,7 +742,16 @@ const OrderView = () => {
           });
           if (flowError || !flowData?.redirect_url) {
             localStorage.removeItem(pendingKey);
-            throw new Error(flowData?.error || flowError?.message || 'Flow no retornó una URL de pago válida');
+            let functionMessage = null;
+            if (flowError) {
+              try {
+                const body = await flowError.context?.json?.();
+                functionMessage = body?.error || null;
+              } catch {
+                // La respuesta no trae JSON: usamos el mensaje genérico.
+              }
+            }
+            throw new Error(functionMessage || flowData?.error || flowError?.message || 'Flow no retornó una URL de pago válida');
           }
           localStorage.setItem(pendingKey, JSON.stringify({ ...pendingData, flowToken: flowData.token || null }));
           window.location.href = flowData.redirect_url;
