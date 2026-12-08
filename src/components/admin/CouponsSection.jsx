@@ -223,11 +223,11 @@ const CouponsSection = ({ orgId }) => {
           </div>
 
           {/* Mobile coupon cards */}
-          <div className="space-y-3 p-3 md:hidden">
+          <div className="divide-y divide-gray-100 md:hidden">
             {filteredCoupons.map((coupon) => {
               const isExpired = coupon.expires_at && new Date(coupon.expires_at) < new Date();
               return (
-                <article key={coupon.id} className={`rounded-2xl border border-gray-200 bg-white p-4 shadow-sm ${!coupon.is_active ? 'opacity-60' : ''}`}>
+                <article key={coupon.id} className={`py-4 ${!coupon.is_active ? 'opacity-60' : ''}`}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-2">
                       <Tag className="h-4 w-4 shrink-0 text-gray-500" />
@@ -425,7 +425,7 @@ const CouponsSection = ({ orgId }) => {
               </div>
 
               <SettingsOptionRow
-                className="p-3.5 bg-gray-50 border border-gray-200 rounded-xl"
+                className="py-3"
                 title="Cupón activo"
                 description={<>{form.is_active ? 'Los clientes pueden usar este cupón.' : 'No se puede usar mientras esté desactivado.'}</>}
                 control={(labelProps) => (

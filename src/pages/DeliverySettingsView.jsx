@@ -433,7 +433,7 @@ const DeliverySettingsView = () => {
                           {activeTab === 'own' && (
                 <div className="pt-4 border-t border-gray-100">
 <SettingsOptionRow
-  className="p-4 bg-gray-50 border border-gray-200 rounded-xl mb-6"
+  className="pb-6 mb-6 border-b border-gray-100"
   title={<>Delivery propio <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${isOwnActive ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-500'}`}>
                           {isOwnActive ? 'Activado' : 'Desactivado'}
                         </span></>}
@@ -506,39 +506,32 @@ const DeliverySettingsView = () => {
                           <p className="text-xs text-gray-400 mt-1">Presiona "+ Nueva Zona" para agregar tu primer sector de reparto.</p>
                         </div>
                       ) : (
-                        <div className="space-y-3">
+                        <div className="divide-y divide-gray-100">
                           {deliveryZones.map((zone) => (
                             <div
                               key={zone.id}
-                              className={`p-4 rounded-2xl border transition-all flex flex-col justify-between ${
-                                zone.is_active ? 'bg-white border-gray-200' : 'bg-gray-50 border-gray-200 opacity-60'
-                              }`}
+                              className={`flex flex-wrap items-center justify-between gap-3 py-4 ${zone.is_active ? '' : 'opacity-60'}`}
                             >
-                              <div>
-                                <div className="flex items-center justify-between mb-2">
-                                  <div className="flex items-center gap-2">
-                                    <span
-                                      className="w-3.5 h-3.5 rounded-full shrink-0 border border-black/10"
-                                      style={{ backgroundColor: zone.color || '#3b82f6' }}
-                                    />
-                                    <h5 className="font-extrabold text-sm text-gray-900">{zone.name}</h5>
-                                  </div>
-                                  <Switch
-                                    checked={zone.is_active !== false}
-                                    onCheckedChange={(checked) => {
-                                      setDeliveryZones(deliveryZones.map(z => z.id === zone.id ? { ...z, is_active: checked } : z));
-                                      setHasChanges(true);
-                                    }}
-                                  />
-                                </div>
-
-                                <div className="mt-3">
-                                  <p className="text-xs font-semibold text-gray-400">Envío</p>
-                                  <p className="text-lg font-extrabold text-gray-900">${Number(zone.fee || 0).toLocaleString('es-CL')}</p>
+                              <div className="flex min-w-0 items-center gap-3">
+                                <span
+                                  className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/10"
+                                  style={{ backgroundColor: zone.color || '#3b82f6' }}
+                                />
+                                <div className="min-w-0">
+                                  <p className="truncate text-sm font-semibold text-gray-900">{zone.name}</p>
+                                  <p className="text-xs text-gray-500">Envío ${Number(zone.fee || 0).toLocaleString('es-CL')}</p>
                                 </div>
                               </div>
 
-                              <div className="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-gray-100">
+                              <div className="flex shrink-0 items-center gap-2">
+                                <Switch
+                                  aria-label={`Zona ${zone.name} activa`}
+                                  checked={zone.is_active !== false}
+                                  onCheckedChange={(checked) => {
+                                    setDeliveryZones(deliveryZones.map(z => z.id === zone.id ? { ...z, is_active: checked } : z));
+                                    setHasChanges(true);
+                                  }}
+                                />
                                 <Button
                                   type="button"
                                   variant="ghost"
@@ -553,6 +546,7 @@ const DeliverySettingsView = () => {
                                 </Button>
                                 <Button
                                   type="button"
+                                  variant="outline"
                                   size="sm"
                                   onClick={() => {
                                     setEditingZone({ ...zone });
@@ -821,7 +815,7 @@ const DeliverySettingsView = () => {
               {activeTab === 'uber_direct' && (
                 <div className="space-y-5 pt-4 border-t border-gray-100">
                   <SettingsOptionRow
-                    className="p-4 bg-gray-50 border border-gray-200 rounded-xl"
+                    className="pb-4 border-b border-gray-100"
                     title={<>Uber Direct <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${lockedUber ? 'bg-gray-200 text-gray-500' : isUberActive ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-500'}`}>
                                             {lockedUber ? 'Bloqueado' : isUberActive ? 'Activado' : 'Desactivado'}
                                           </span></>}
