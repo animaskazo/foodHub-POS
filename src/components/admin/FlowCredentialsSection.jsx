@@ -67,7 +67,7 @@ export default function FlowCredentialsSection() {
     <div className="space-y-4">
       <div>
         <h4 className="text-sm font-semibold text-gray-900">Credenciales</h4>
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-0.5 text-xs text-gray-500">
           Por defecto los pagos con Flow van a la cuenta de FoodHub. Si ingresas tus propias credenciales, tus ventas online con Flow se depositan en tu cuenta.
         </p>
       </div>

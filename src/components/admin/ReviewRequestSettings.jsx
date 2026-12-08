@@ -94,7 +94,7 @@ export default function ReviewRequestSettings({ organizationId, canEdit }) {
 
         <div className="space-y-3 py-4">
           <div>
-            <p className="text-sm font-bold text-gray-800">Enviar después de</p>
+            <p className="text-sm font-medium text-gray-900">Enviar después de</p>
             <p className="mt-0.5 text-xs text-gray-500">Tiempo desde que se crea el pedido.</p>
           </div>
 

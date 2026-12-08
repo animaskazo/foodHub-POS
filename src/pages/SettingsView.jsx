@@ -1340,7 +1340,7 @@ const SettingsView = () => {
                   {/* Mensaje personalizado en ticket */}
                   <div className="border-t border-gray-100 pt-6">
                     <h4 className="text-sm font-semibold text-gray-900">Mensaje personalizado</h4>
-                    <p className="text-gray-500 text-sm mt-1">
+                    <p className="text-gray-500 text-xs mt-0.5">
                       Tras imprimir el voucher y cortar el papel, saldrá un segundo ticket con este mensaje.
                       Si el pedido tiene nombre de cliente guardado, se agrega un saludo: Hola cliente.
                       Déjalo vacío para imprimir solo el voucher.
@@ -1462,7 +1462,7 @@ const SettingsView = () => {
 
                   <div>
                     <h4 className="text-sm font-semibold text-gray-900">Credenciales</h4>
-                    <p className="mt-1 text-sm text-gray-500">Usa tu propia API key. Si no ingresas una, se usará la predeterminada de la plataforma.</p>
+                    <p className="mt-0.5 text-xs text-gray-500">Usa tu propia API key. Si no ingresas una, se usará la predeterminada de la plataforma.</p>
                   <div className="mt-4 space-y-4">
                     <div>
                       <label className="block text-sm font-semibold text-gray-700 mb-2">API Key</label>

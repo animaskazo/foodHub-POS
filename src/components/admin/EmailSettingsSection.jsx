@@ -118,7 +118,7 @@ export default function EmailSettingsSection({ organizationId, canEdit }) {
           return (
             <div key={row.key} className={index > 0 ? 'border-t border-gray-100 pt-6' : ''}>
               <h4 className="text-sm font-semibold text-gray-900">{row.title}</h4>
-              <p className="mt-1 text-sm text-gray-500">{row.description}</p>
+              <p className="mt-0.5 text-xs text-gray-500">{row.description}</p>
 
               <div className="mt-2">
                 {EMAIL_CHANNELS.map((channel) => {
