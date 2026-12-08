@@ -18,7 +18,7 @@ import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 
 const MODES = [
-  { value: 'own', label: 'Delivery Propio', icon: Truck, desc: 'Tus propios repartidores gestionan las entregas.' },
+  { value: 'own', label: 'Delivery propio', icon: Truck, desc: 'Tus propios repartidores gestionan las entregas.' },
   { value: 'uber_direct', label: 'Uber Direct', icon: Globe, desc: 'Usa la red de repartidores de Uber para las entregas.' },
 ];
 
@@ -365,7 +365,7 @@ const DeliverySettingsView = () => {
         <div className="flex items-start justify-between gap-4">
           <PageHeader
             title="Delivery"
-            subtitle="Navega entre Delivery Propio y Uber Direct y activa cada método por separado"
+            subtitle="Navega entre Delivery propio y Uber Direct y activa cada método por separado"
           />
           <div className="flex items-center gap-4 shrink-0 pt-1">
             {hasChanges && (
@@ -415,7 +415,7 @@ const DeliverySettingsView = () => {
                     >
                       <Icon className="h-4 w-4 shrink-0" />
                       <span className="truncate">{mode.label}</span>
-                      <span className={`flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0 ${
+                      <span className={`flex items-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded-full shrink-0 ${
                         locked
                           ? 'bg-gray-200 text-gray-500'
                           : enabled
@@ -433,8 +433,8 @@ const DeliverySettingsView = () => {
                           {activeTab === 'own' && (
                 <div className="pt-4 border-t border-gray-100">
 <SettingsOptionRow
-  className="p-4 bg-gray-50 border border-gray-200 rounded-2xl mb-6"
-  title={<>Delivery Propio <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${isOwnActive ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-500'}`}>
+  className="p-4 bg-gray-50 border border-gray-200 rounded-xl mb-6"
+  title={<>Delivery propio <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${isOwnActive ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-500'}`}>
                           {isOwnActive ? 'Activado' : 'Desactivado'}
                         </span></>}
   description="Tus propios repartidores gestionan las entregas. Apágalo para ofrecer solo Uber Direct o retiro."
@@ -459,7 +459,7 @@ const DeliverySettingsView = () => {
                       value={deliveryInfo}
                       onChange={(e) => { setDeliveryInfo(e.target.value); setHasChanges(true); }}
                       placeholder="Ej: Tu pedido llega en 30-45 minutos. Recíbelo en portería."
-                      className="w-full px-4 py-3 bg-white border border-gray-200 rounded-2xl text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-black transition-colors resize-none"
+                      className="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-black resize-none"
                     />
                   </div>
 
@@ -533,7 +533,7 @@ const DeliverySettingsView = () => {
                                 </div>
 
                                 <div className="mt-3">
-                                  <p className="text-[11px] font-bold text-gray-400 uppercase">Envío</p>
+                                  <p className="text-xs font-semibold text-gray-400">Envío</p>
                                   <p className="text-lg font-extrabold text-gray-900">${Number(zone.fee || 0).toLocaleString('es-CL')}</p>
                                 </div>
                               </div>
@@ -689,7 +689,7 @@ const DeliverySettingsView = () => {
                   {editingZone && (
                   <div className="p-6 space-y-5">
                         <div>
-                          <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Nombre de la Zona</label>
+                          <label className="block text-sm font-semibold text-gray-700 mb-2">Nombre de la Zona</label>
                           <input
                             type="text"
                             value={editingZone.name}
@@ -701,7 +701,7 @@ const DeliverySettingsView = () => {
 
                         <div className="grid grid-cols-2 gap-3">
                           <div>
-                            <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Costo Envío ($)</label>
+                            <label className="block text-sm font-semibold text-gray-700 mb-2">Costo Envío ($)</label>
                             <input
                               type="number"
                               min="0"
@@ -712,7 +712,7 @@ const DeliverySettingsView = () => {
                             />
                           </div>
                           <div>
-                            <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Monto Mínimo ($)</label>
+                            <label className="block text-sm font-semibold text-gray-700 mb-2">Monto Mínimo ($)</label>
                             <input
                               type="number"
                               min="0"
@@ -725,7 +725,7 @@ const DeliverySettingsView = () => {
                         </div>
 
                         <div>
-                          <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Tipo de Cobertura</label>
+                          <label className="block text-sm font-semibold text-gray-700 mb-2">Tipo de Cobertura</label>
                           <div className="grid grid-cols-2 gap-1 p-1 bg-gray-100 rounded-full">
                             <button
                               type="button"
@@ -750,7 +750,7 @@ const DeliverySettingsView = () => {
 
                         {editingZone.type === 'radius' && (
                           <div>
-                            <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Distancia Máxima (Kilómetros)</label>
+                            <label className="block text-sm font-semibold text-gray-700 mb-2">Distancia Máxima (Kilómetros)</label>
                             <input
                               type="number"
                               step="0.5"
@@ -793,7 +793,7 @@ const DeliverySettingsView = () => {
                         )}
 
                         <div>
-                          <label className="block text-xs font-bold text-gray-700 uppercase mb-1.5">Color Identificador</label>
+                          <label className="block text-sm font-semibold text-gray-700 mb-2">Color Identificador</label>
                           <div className="flex items-center gap-2">
                             {['#10B981', '#3B82F6', '#F59E0B', '#8B5CF6', '#EC4899', '#EF4444', '#6366F1'].map((c) => (
                               <button
@@ -821,8 +821,8 @@ const DeliverySettingsView = () => {
               {activeTab === 'uber_direct' && (
                 <div className="space-y-5 pt-4 border-t border-gray-100">
                   <SettingsOptionRow
-                    className="p-4 bg-gray-50 border border-gray-200 rounded-2xl"
-                    title={<>Uber Direct <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${lockedUber ? 'bg-gray-200 text-gray-500' : isUberActive ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-500'}`}>
+                    className="p-4 bg-gray-50 border border-gray-200 rounded-xl"
+                    title={<>Uber Direct <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${lockedUber ? 'bg-gray-200 text-gray-500' : isUberActive ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-500'}`}>
                                             {lockedUber ? 'Bloqueado' : isUberActive ? 'Activado' : 'Desactivado'}
                                           </span></>}
                     description={<>{lockedUber
@@ -997,7 +997,7 @@ const DeliverySettingsView = () => {
                   {testResult?.success && modeInfo && !modeInfo.live_mode && (
                     <div className="pt-4 border-t border-gray-100 space-y-4">
                       <div>
-                        <h4 className="text-sm font-semibold text-gray-800">Probar Delivery Completo</h4>
+                        <h4 className="text-sm font-semibold text-gray-800">Probar delivery completo</h4>
                         <p className="text-xs text-gray-500">Crea un delivery de prueba con datos fijos de Nueva York y cancélalo.</p>
                       </div>
 

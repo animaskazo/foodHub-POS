@@ -681,13 +681,13 @@ const SettingsView = () => {
                 {/* BLOQUE 1: Identidad y Marca */}
                 <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 md:p-8 space-y-6">
                   <div className="border-b border-gray-100 pb-4">
-                    <h3 className="text-base font-bold text-gray-900">Identidad y Marca</h3>
+                    <h3 className="text-base font-bold text-gray-900">Identidad y marca</h3>
                     <p className="text-sm text-gray-500">Personaliza el logotipo y la imagen o video de portada de tu negocio.</p>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Logotipo */}
-                    <div className="bg-gray-50 border border-gray-200 rounded-2xl p-5 flex flex-col items-center">
+                    <div className="bg-gray-50 border border-gray-200 rounded-xl p-5 flex flex-col items-center">
                       <p className="font-semibold text-sm text-gray-700 mb-3 text-left w-full">Logotipo de la Empresa</p>
                       <div 
                         className="w-24 h-24 bg-white border-2 border-gray-200 flex items-center justify-center shrink-0 bg-cover bg-center overflow-hidden relative group rounded-full shadow-md"
@@ -712,7 +712,7 @@ const SettingsView = () => {
                     </div>
 
                     {/* Portada */}
-                    <div className="bg-gray-50 border border-gray-200 rounded-2xl p-5 flex flex-col items-center">
+                    <div className="bg-gray-50 border border-gray-200 rounded-xl p-5 flex flex-col items-center">
                       <p className="font-semibold text-sm text-gray-700 mb-3 text-left w-full">Portada (foto o video)</p>
                       <div 
                         className="w-full h-24 rounded-xl bg-white border border-gray-200 flex items-center justify-center shrink-0 bg-cover bg-center overflow-hidden relative"
@@ -743,10 +743,10 @@ const SettingsView = () => {
                   </div>
                 </div>
 
-                {/* BLOQUE 2: Información Principal */}
+                {/* BLOQUE 2: Información principal */}
                 <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 md:p-8 space-y-6">
                   <div className="border-b border-gray-100 pb-4">
-                    <h3 className="text-base font-bold text-gray-900">Información Principal</h3>
+                    <h3 className="text-base font-bold text-gray-900">Información principal</h3>
                     <p className="text-sm text-gray-500">Nombre comercial, enlace web personalizado y presentación del negocio.</p>
                   </div>
 
@@ -829,10 +829,10 @@ const SettingsView = () => {
                   </div>
                 </div>
 
-                {/* BLOQUE 3: Contacto y Geolocalización */}
+                {/* BLOQUE 3: Contacto y geolocalización */}
                 <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 md:p-8 space-y-6">
                   <div className="border-b border-gray-100 pb-4">
-                    <h3 className="text-base font-bold text-gray-900">Contacto y Geolocalización</h3>
+                    <h3 className="text-base font-bold text-gray-900">Contacto y geolocalización</h3>
                     <p className="text-sm text-gray-500">Teléfono, correo electrónico de contacto y punto de ubicación en el mapa.</p>
                   </div>
 
@@ -878,10 +878,10 @@ const SettingsView = () => {
                   />
                 </div>
 
-                {/* BLOQUE 4: Operación y Métodos de Pago */}
+                {/* BLOQUE 4: Operación y métodos de pago */}
                 <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 md:p-8 space-y-6">
                   <div className="border-b border-gray-100 pb-4">
-                    <h3 className="text-base font-bold text-gray-900">Operación y Métodos de Pago</h3>
+                    <h3 className="text-base font-bold text-gray-900">Operación y métodos de pago</h3>
                     <p className="text-sm text-gray-500">Gestión de pagos en caja, pasarela online y preferencias del historial.</p>
                   </div>
 
@@ -901,11 +901,11 @@ const SettingsView = () => {
                   </div>
                 </div>
 
-                {/* BLOQUE 5: Código QR del Menú */}
+                {/* BLOQUE 5: Código QR del menú */}
                 {formData.slug && (
                   <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 md:p-8 space-y-6">
                     <div className="border-b border-gray-100 pb-4">
-                      <h3 className="text-base font-bold text-gray-900">Código QR del Menú</h3>
+                      <h3 className="text-base font-bold text-gray-900">Código QR del menú</h3>
                       <p className="text-sm text-gray-500">Descarga e imprime tu QR para mesas o vitrina.</p>
                     </div>
 
@@ -998,7 +998,7 @@ const SettingsView = () => {
                         type="text"
                         value={closedMessage}
                         onChange={(e) => setClosedMessage(e.target.value)}
-                        className="w-full h-12 px-4 bg-white border border-gray-300 rounded-xl outline-none text-[15px] focus:ring-2 focus:ring-black"
+                        className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-black"
                         placeholder="Ej: Volvemos el miércoles, ¡gracias!"
                       />
                     </div>
@@ -1023,7 +1023,7 @@ const SettingsView = () => {
                       hoursTab === 'comercial' ? 'bg-white text-black shadow-sm' : 'text-gray-500 hover:text-black'
                     }`}
                   >
-                    Horario Comercial
+                    Horario comercial
                   </button>
                   <button
                     onClick={() => setHoursTab('retiro')}
@@ -1031,14 +1031,14 @@ const SettingsView = () => {
                       hoursTab === 'retiro' ? 'bg-white text-black shadow-sm' : 'text-gray-500 hover:text-black'
                     }`}
                   >
-                    Horario de Retiro
+                    Horario de retiro
                   </button>
                 </div>
 
                 {hoursTab === 'comercial' && (
                   <>
                     <div>
-                      <h3 className="text-base font-bold text-gray-900">Horario Comercial</h3>
+                      <h3 className="text-base font-bold text-gray-900">Horario comercial</h3>
                       <p className="text-sm text-gray-500">Horario en que tu local acepta pedidos para ahora. Los pedidos programados pueden seguir disponibles fuera de este horario.</p>
                     </div>
 
@@ -1069,7 +1069,7 @@ const SettingsView = () => {
                 {hoursTab === 'retiro' && (
                   <>
                     <div>
-                      <h3 className="text-base font-bold text-gray-900">Horarios de Retiro</h3>
+                      <h3 className="text-base font-bold text-gray-900">Horarios de retiro</h3>
                       <p className="text-sm text-gray-500">
                         Define los horarios de retiro disponibles para pedidos programados. Tus clientes pueden entrar y agendar aunque el local esté cerrado en ese momento.
                       </p>
@@ -1078,14 +1078,14 @@ const SettingsView = () => {
                     <div className="space-y-3">
                       <SettingsOptionRow
                         className="py-4 border-b border-gray-100 last:border-b-0"
-                        title="Pedidos para Ahora"
+                        title="Pedidos para ahora"
                         description="Permite recibir pedidos para ahora cuando el local esté dentro del horario comercial."
                         icon={Clock}
                         control={(labelProps) => <Switch {...labelProps} checked={instantEnabled} onCheckedChange={setInstantEnabled} />}
                       />
                       <SettingsOptionRow
                         className="py-4 border-b border-gray-100 last:border-b-0"
-                        title="Pedidos Programados"
+                        title="Pedidos programados"
                         description="Permite agendar pedidos para una hora futura dentro del horario de retiro, incluso si el local está cerrado ahora."
                         icon={CalendarClock}
                         control={(labelProps) => <Switch {...labelProps} checked={schedulingEnabled} onCheckedChange={setSchedulingEnabled} />}
@@ -1156,14 +1156,14 @@ const SettingsView = () => {
                         value={newMemberName}
                         onChange={(e) => setNewMemberName(e.target.value)}
                         placeholder="Nombre (ej: María)"
-                        className="h-11 px-4 bg-white border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-black"
+                        className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-black"
                       />
                       <input
                         value={newMemberEmail}
                         onChange={(e) => setNewMemberEmail(e.target.value)}
                         placeholder="Email (ej: maria@local.cl)"
                         type="email"
-                        className="h-11 px-4 bg-white border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-black"
+                        className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-black"
                       />
                     </div>
                     <Button size="sm" onClick={handleCreateMember} disabled={teamBusy === 'create' || !newMemberEmail.trim()}>
@@ -1295,7 +1295,7 @@ const SettingsView = () => {
                           size="sm"
                           onClick={fetchPrinters}
                         >
-                          Buscar Impresoras
+                          Buscar impresoras
                         </Button>
                      </div>
                      {printers.length > 0 ? (
@@ -1313,7 +1313,7 @@ const SettingsView = () => {
                          ))}
                        </select>
                      ) : (
-                       <p className="text-sm text-gray-500">No se encontraron impresoras conectadas. Haz clic en <strong>Buscar Impresoras</strong>.</p>
+                       <p className="text-sm text-gray-500">No se encontraron impresoras conectadas. Haz clic en <strong>Buscar impresoras</strong>.</p>
                      )}
                    </div>
                  )}
@@ -1321,7 +1321,7 @@ const SettingsView = () => {
 {/* Auto Print Setting */}
                 <div>
                   <SettingsOptionRow
-                    title="Impresión Automática"
+                    title="Impresión automática"
                     description={<>Imprime los pedidos apenas llegan. <br/><span className="font-semibold text-blue-600">Nota:</span> Esta opción se guarda solo en este computador.</>}
                     icon={Printer}
                     control={(labelProps) => (
@@ -1371,7 +1371,7 @@ const SettingsView = () => {
                     </div>
                     {ticketExtraMessage.trim() && (
                       <div className="mt-4 bg-gray-50 border border-gray-200 rounded-xl p-4 max-w-[280px] mx-auto text-center">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2">Vista previa 2º ticket</p>
+                        <p className="text-xs font-semibold text-gray-400 mb-2">Vista previa 2º ticket</p>
                         <p className="font-bold text-sm">Hola Cliente,</p>
                         <p className="text-sm mt-2 whitespace-pre-wrap break-words">{ticketExtraMessage.trim()}</p>
                         <p className="font-bold text-sm mt-3">¡Gracias por su visita!</p>
@@ -1435,7 +1435,7 @@ const SettingsView = () => {
 
                       <div className="p-3 bg-green-50 text-green-800 rounded-lg flex items-start gap-2">
                         <CheckCircle2 className="h-5 w-5 shrink-0" />
-                        <p>En los ajustes de arriba, activa la <strong>Impresión Automática</strong>, dale clic a <strong>Buscar Impresoras</strong> y selecciona tu térmica. ¡Listo, tus pedidos saldrán sin ventanas molestas!</p>
+                        <p>En los ajustes de arriba, activa la <strong>Impresión Automática</strong>, dale clic a <strong>Buscar impresoras</strong> y selecciona tu térmica. ¡Listo, tus pedidos saldrán sin ventanas molestas!</p>
                       </div>
                     </div>
                   </div>
@@ -1465,7 +1465,7 @@ const SettingsView = () => {
 
                   <div className="mt-4 space-y-4">
                     <div>
-                      <label className="text-sm font-semibold text-gray-700 mb-2 block">API Key</label>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">API Key</label>
                       <div className="flex gap-2">
                         <div className="relative flex-1">
                           <input

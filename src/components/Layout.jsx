@@ -459,7 +459,7 @@ className={({ isActive }) =>
                       }}
                     >
                       <CreditCard className="h-[18px] w-[18px]" />
-                      Pasarela de pago
+                      Pasarelas de pago
                     </NavLink>
                   </li>
                   {['owner', 'admin', 'manager'].includes(role) && (
@@ -501,7 +501,7 @@ className={({ isActive }) =>
                       }
                     >
                       <DollarSign className="h-[18px] w-[18px]" />
-                      Caja y Turnos
+                      Caja y turnos
                     </NavLink>
                   </li>
                   {organization?.dine_in_enabled === true && (
@@ -515,7 +515,7 @@ className={({ isActive }) =>
                         }
                       >
                         <LayoutGrid className="h-[18px] w-[18px]" />
-                        Zonas y Mesas
+                        Zonas y mesas
                       </NavLink>
                     </li>
                   )}

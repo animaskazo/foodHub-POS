@@ -98,15 +98,15 @@ export default function FlowCredentialsSection() {
 
       <form onSubmit={handleSave} className="space-y-4">
         <div>
-          <label htmlFor="flow-api-key" className="text-sm font-semibold text-gray-700 mb-2 block">API Key de Flow</label>
+          <label htmlFor="flow-api-key" className="block text-sm font-semibold text-gray-700 mb-2">API Key de Flow</label>
           <Input id="flow-api-key" autoComplete="off" value={form.apiKey} onChange={(e) => setForm({ ...form, apiKey: e.target.value })} placeholder={usingOwnAccount ? 'Ingresa una nueva para reemplazarla' : 'Ej: 1A2B3C...'} />
         </div>
         <div>
-          <label htmlFor="flow-secret-key" className="text-sm font-semibold text-gray-700 mb-2 block">Secret Key de Flow</label>
+          <label htmlFor="flow-secret-key" className="block text-sm font-semibold text-gray-700 mb-2">Secret Key de Flow</label>
           <Input id="flow-secret-key" type="password" autoComplete="new-password" value={form.secretKey} onChange={(e) => setForm({ ...form, secretKey: e.target.value })} />
         </div>
         <div>
-          <label htmlFor="flow-environment" className="text-sm font-semibold text-gray-700 mb-2 block">Ambiente</label>
+          <label htmlFor="flow-environment" className="block text-sm font-semibold text-gray-700 mb-2">Ambiente</label>
           <select id="flow-environment" value={form.environment} onChange={(e) => setForm({ ...form, environment: e.target.value })} className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm">
             <option value="sandbox">Pruebas (sandbox)</option>
             <option value="production">Producción</option>

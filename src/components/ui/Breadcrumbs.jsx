@@ -7,7 +7,7 @@ const settingsLabels = {
   hours: 'Horarios',
   staff: 'Equipo',
   printers: 'Impresoras',
-  payments: 'Pasarela de pago',
+  payments: 'Pasarelas de pago',
   coupons: 'Cupones',
 };
 
@@ -24,8 +24,8 @@ export function getBreadcrumbs(pathname, search = '') {
     '/products': ['Catálogo', 'Productos'],
     '/categories': ['Catálogo', 'Categorías'],
     '/ingredients': ['Catálogo', 'Ingredientes'],
-    '/shifts-settings': ['Configuración', 'Caja y Turnos'],
-    '/tables': ['Configuración', 'Zonas y Mesas'],
+    '/shifts-settings': ['Configuración', 'Caja y turnos'],
+    '/tables': ['Configuración', 'Zonas y mesas'],
   };
   const section = sections[pathname];
   if (!section) return [];

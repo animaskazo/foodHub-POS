@@ -177,7 +177,7 @@ const CouponsSection = ({ orgId }) => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por código..."
-            className="w-full pl-9 pr-4 py-2.5 bg-white border border-gray-200 rounded-full text-base sm:text-sm font-medium outline-none focus:border-black focus:ring-1 focus:ring-black transition-all placeholder:text-gray-400"
+            className="w-full pl-9 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl text-base sm:text-sm outline-none focus:ring-2 focus:ring-black transition-all placeholder:text-gray-400"
           />
         </div>
         <Button
@@ -297,7 +297,7 @@ const CouponsSection = ({ orgId }) => {
           {/* ── Código + Tipo ──────────────────────────────── */}
           <div className="grid grid-cols-[1fr_auto] gap-4">
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Código del cupón</label>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">Código del cupón</label>
               <p className="text-[11px] text-gray-400 mb-2">El código que ingresa el cliente.</p>
               <input
                 type="text"
@@ -308,7 +308,7 @@ const CouponsSection = ({ orgId }) => {
               />
             </div>
             <div className="pt-0.5">
-              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Tipo</label>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">Tipo</label>
               <p className="text-[11px] text-transparent mb-2 select-none">.</p>
               <div className="flex h-11 rounded-full border border-gray-200 p-1 gap-1 bg-white overflow-hidden focus-within:border-gray-900 focus-within:ring-1 focus-within:ring-gray-900 transition-all">
                 <button
@@ -335,7 +335,7 @@ const CouponsSection = ({ orgId }) => {
 
           {/* ── Valor del descuento ────────────────────────── */}
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+            <label className="block text-sm font-semibold text-gray-700 mb-2">
               {form.type === 'percentage' ? 'Porcentaje de descuento' : 'Monto de descuento'}
             </label>
             <div className="flex items-center h-11 border border-gray-200 rounded-xl focus-within:border-gray-900 focus-within:ring-1 focus-within:ring-gray-900 transition-all">
@@ -365,7 +365,7 @@ const CouponsSection = ({ orgId }) => {
             <h4 className="text-sm font-semibold text-gray-900 mb-3">Condiciones</h4>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1.5">Compra mínima</label>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Compra mínima</label>
                 <div className="flex items-center h-10 border border-gray-200 rounded-xl focus-within:border-gray-900 focus-within:ring-1 focus-within:ring-gray-900 transition-all">
                   <span className="pl-3 text-gray-400 text-sm">$</span>
                   <input
@@ -380,14 +380,14 @@ const CouponsSection = ({ orgId }) => {
                 <p className="text-[11px] text-gray-400 mt-1">Sin mínimo si es 0</p>
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1.5">Usos totales</label>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Usos totales</label>
                 <input
                   type="number"
                   value={form.max_uses}
                   onChange={(e) => setForm({ ...form, max_uses: e.target.value })}
                   placeholder="Ilimitado"
                   min="0"
-                  className="w-full h-10 px-3 border border-gray-200 rounded-xl text-sm font-medium outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900 transition-all placeholder:text-gray-300"
+                  className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-black placeholder:text-gray-400"
                 />
                 <p className="text-[11px] text-gray-400 mt-1">Vacío = ilimitado</p>
               </div>
@@ -399,7 +399,7 @@ const CouponsSection = ({ orgId }) => {
             <h4 className="text-sm font-semibold text-gray-900 mb-3">Activación</h4>
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1.5">Fecha de expiración</label>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Fecha de expiración</label>
                 <Popover>
                   <PopoverTrigger
                     render={
