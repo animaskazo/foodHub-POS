@@ -606,7 +606,7 @@ const SettingsView = () => {
   }
 
   const renderDayRow = (dayKey, dayData, onToggle, onTimeChange) => (
-    <div key={dayKey} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white rounded-2xl border border-gray-200 gap-4">
+    <div key={dayKey} className="flex flex-col sm:flex-row sm:items-center justify-between px-5 py-4 gap-4 border-b border-gray-100 last:border-b-0">
       <div className="flex items-center gap-3 min-w-[130px]">
         <span className={`w-2 h-2 rounded-full shrink-0 ${dayData.closed ? 'bg-red-400' : 'bg-emerald-500'}`} />
         <span className="font-bold text-sm text-gray-800">{daysTranslations[dayKey]}</span>
@@ -983,7 +983,7 @@ const SettingsView = () => {
             {activeTab === 'hours' && (
               <div className="p-4 sm:p-6 md:p-8 space-y-6">
                 {/* Cierre temporal total de la tienda */}
-                <div className="border rounded-2xl p-4 sm:p-5 space-y-4 bg-white border-gray-200">
+                <div className="px-5 py-4 space-y-4 border-b border-gray-100">
                   <SettingsOptionRow
                     title="Cerrar tienda temporalmente"
                     description="Los clientes podrán ver el menú, pero no podrán hacer pedidos (ni ahora ni programado). El aviso de cierre temporal se mostrará mientras esta opción esté activa."
@@ -1082,21 +1082,21 @@ const SettingsView = () => {
 
                     <div className="space-y-3">
                       <SettingsOptionRow
-                        className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-5"
+                        className="px-5 py-4 border-b border-gray-100 last:border-b-0"
                         title="Pedidos para Ahora"
                         description="Permite recibir pedidos para ahora cuando el local esté dentro del horario comercial."
                         icon={Clock}
                         control={(labelProps) => <Switch {...labelProps} checked={instantEnabled} onCheckedChange={setInstantEnabled} />}
                       />
                       <SettingsOptionRow
-                        className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-5"
+                        className="px-5 py-4 border-b border-gray-100 last:border-b-0"
                         title="Pedidos Programados"
                         description="Permite agendar pedidos para una hora futura dentro del horario de retiro, incluso si el local está cerrado ahora."
                         icon={CalendarClock}
                         control={(labelProps) => <Switch {...labelProps} checked={schedulingEnabled} onCheckedChange={setSchedulingEnabled} />}
                       />
                       <SettingsOptionRow
-                        className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-5"
+                        className="px-5 py-4 border-b border-gray-100 last:border-b-0"
                         title="Tiempo de preparación"
                         description="Cuántos minutos de anticipación necesita tu local antes de que el cliente pueda agendar o retirar su pedido."
                         icon={Timer}
@@ -1456,15 +1456,14 @@ const SettingsView = () => {
                   <p className="text-gray-500 text-sm mt-1">Activa las pasarelas que quieras ofrecer en tu tienda online. El cliente elige cuál usar al pagar.</p>
                 </div>
 
-                <div className="rounded-2xl border border-gray-200 p-6 space-y-6">
+                <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 md:p-8 space-y-6">
                   <SettingsOptionRow
-                    className="rounded-2xl border border-gray-200 bg-gray-50 p-4"
                     title="Klap"
                     description="Permite pagar con tarjeta de crédito o débito. Usa tu API key o la predeterminada de la plataforma."
                     control={(labelProps) => <Switch {...labelProps} checked={formData.accepts_online_payments !== false} onCheckedChange={(checked) => setFormData({...formData, accepts_online_payments: checked})} />}
                   />
 
-                <div>
+                <div className="border-t border-gray-100 pt-6">
                   <h4 className="font-bold text-gray-900">API Key de Klap</h4>
                   <p className="text-gray-500 text-sm mt-1">
                     Ingresa tu propia API key para procesar pagos online. Si no ingresas una, se usará la predeterminada de la plataforma.
@@ -1546,14 +1545,17 @@ const SettingsView = () => {
                 </div>
                 </div>
 
-                <div className="rounded-2xl border border-gray-200 p-6 space-y-6">
+                <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 md:p-8 space-y-6">
                   <SettingsOptionRow
-                    className="rounded-2xl border border-gray-200 bg-gray-50 p-4"
                     title="Flow"
                     description="Permite pagar con tarjeta de crédito o débito con Flow. Puedes tener Klap y Flow activos al mismo tiempo."
                     control={(labelProps) => <Switch {...labelProps} checked={formData.flow_payments_enabled === true} onCheckedChange={(checked) => setFormData({...formData, flow_payments_enabled: checked})} />}
                   />
-                  {['owner', 'admin'].includes(role) && <FlowCredentialsSection />}
+                  {['owner', 'admin'].includes(role) && (
+                    <div className="border-t border-gray-100 pt-6">
+                      <FlowCredentialsSection />
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex justify-end">

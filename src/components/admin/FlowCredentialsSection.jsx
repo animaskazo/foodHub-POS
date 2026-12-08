@@ -79,7 +79,7 @@ export default function FlowCredentialsSection() {
       {loading ? (
         <Skeleton className="h-16 w-full rounded-2xl" />
       ) : (
-        <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-sm font-semibold text-gray-900">
               {usingOwnAccount ? `Usando tu cuenta Flow (terminada en ${status.apiKeyLast4})` : 'Usando la cuenta FoodHub'}
