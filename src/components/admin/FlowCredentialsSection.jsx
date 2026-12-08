@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { KeyRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/Spinner';
@@ -67,11 +66,8 @@ export default function FlowCredentialsSection() {
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="flex items-center gap-2 text-base font-bold text-gray-900">
-          <KeyRound className="w-5 h-5 shrink-0" aria-hidden="true" />
-          Cuenta de Flow
-        </h3>
-        <p className="text-gray-500 text-sm mt-1">
+        <h4 className="text-sm font-semibold text-gray-900">Credenciales</h4>
+        <p className="mt-1 text-sm text-gray-500">
           Por defecto los pagos con Flow van a la cuenta de FoodHub. Si ingresas tus propias credenciales, tus ventas online con Flow se depositan en tu cuenta.
         </p>
       </div>
@@ -107,7 +103,7 @@ export default function FlowCredentialsSection() {
         </div>
         <div>
           <label htmlFor="flow-environment" className="block text-sm font-semibold text-gray-700 mb-2">Ambiente</label>
-          <select id="flow-environment" value={form.environment} onChange={(e) => setForm({ ...form, environment: e.target.value })} className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm">
+          <select id="flow-environment" value={form.environment} onChange={(e) => setForm({ ...form, environment: e.target.value })} className="h-10 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-black">
             <option value="sandbox">Pruebas (sandbox)</option>
             <option value="production">Producción</option>
           </select>

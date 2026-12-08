@@ -1446,23 +1446,23 @@ const SettingsView = () => {
             {/* Pasarela de Pago Tab */}
             {activeTab === 'payments' && (
               <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 md:p-8 space-y-8 animate-in fade-in">
-                <div>
-                  <p className="text-gray-500 text-sm mt-1">Activa las pasarelas que quieras ofrecer en tu tienda online. El cliente elige cuál usar al pagar.</p>
-                </div>
+                {/* Klap */}
+                <section className="space-y-4">
+                  <div>
+                    <h3 className="text-base font-bold text-gray-900">Klap</h3>
+                    <p className="mt-1 text-sm text-gray-500">Cobra con tarjeta de crédito o débito a través de Multicaja.</p>
+                  </div>
 
-                <div className="space-y-6 border-t border-gray-100 pt-8">
                   <SettingsOptionRow
-                    title="Klap"
-                    description="Permite pagar con tarjeta de crédito o débito. Usa tu API key o la predeterminada de la plataforma."
+                    className="py-4 border-y border-gray-100"
+                    title="Activar Klap"
+                    description="Tus clientes podrán elegir Klap al pagar su pedido online."
                     control={(labelProps) => <Switch {...labelProps} checked={formData.accepts_online_payments !== false} onCheckedChange={(checked) => setFormData({...formData, accepts_online_payments: checked})} />}
                   />
 
-                <div className="border-t border-gray-100 pt-6">
-                  <h4 className="font-bold text-gray-900">API Key de Klap</h4>
-                  <p className="text-gray-500 text-sm mt-1">
-                    Ingresa tu propia API key para procesar pagos online. Si no ingresas una, se usará la predeterminada de la plataforma.
-                  </p>
-
+                  <div>
+                    <h4 className="text-sm font-semibold text-gray-900">Credenciales</h4>
+                    <p className="mt-1 text-sm text-gray-500">Usa tu propia API key. Si no ingresas una, se usará la predeterminada de la plataforma.</p>
                   <div className="mt-4 space-y-4">
                     <div>
                       <label className="block text-sm font-semibold text-gray-700 mb-2">API Key</label>
@@ -1536,21 +1536,25 @@ const SettingsView = () => {
                       )}
                     </div>
                   </div>
-                </div>
-                </div>
+                  </div>
+                </section>
 
-                <div className="space-y-6 border-t border-gray-100 pt-8">
+                {/* Flow */}
+                <section className="space-y-4 border-t border-gray-100 pt-8">
+                  <div>
+                    <h3 className="text-base font-bold text-gray-900">Flow</h3>
+                    <p className="mt-1 text-sm text-gray-500">Cobra con tarjeta de crédito o débito con Flow. Puedes tener Klap y Flow activos al mismo tiempo.</p>
+                  </div>
+
                   <SettingsOptionRow
-                    title="Flow"
-                    description="Permite pagar con tarjeta de crédito o débito con Flow. Puedes tener Klap y Flow activos al mismo tiempo."
+                    className="py-4 border-y border-gray-100"
+                    title="Activar Flow"
+                    description="Tus clientes podrán elegir Flow al pagar su pedido online."
                     control={(labelProps) => <Switch {...labelProps} checked={formData.flow_payments_enabled === true} onCheckedChange={(checked) => setFormData({...formData, flow_payments_enabled: checked})} />}
                   />
-                  {['owner', 'admin'].includes(role) && (
-                    <div className="border-t border-gray-100 pt-6">
-                      <FlowCredentialsSection />
-                    </div>
-                  )}
-                </div>
+
+                  {['owner', 'admin'].includes(role) && <FlowCredentialsSection />}
+                </section>
 
                 <div className="flex justify-end">
                   <Button onClick={handleSaveGeneral} loading={saving} loadingText="Guardando...">
