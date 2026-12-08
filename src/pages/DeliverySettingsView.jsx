@@ -384,7 +384,7 @@ const DeliverySettingsView = () => {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-gray-100 p-6 md:p-8 space-y-6">
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 md:p-8 space-y-6">
 
               <p className="text-xs text-gray-500 -mt-3">
                 Navega entre cada método y actívalo por separado: el cliente elegirá en el checkout.

@@ -109,7 +109,7 @@ const ShiftsSettingsView = () => {
 
   return (
     <div className="min-h-full bg-gray-50 p-4 sm:p-6 md:p-8">
-      <div className="max-w-7xl mx-auto pb-24">
+      <div className="max-w-4xl mx-auto pb-24">
         <PageHeader 
           title="Caja y Turnos" 
           subtitle="Configura el comportamiento del sistema de control de caja y turnos para tus sucursales."
@@ -117,10 +117,10 @@ const ShiftsSettingsView = () => {
             <Button 
               onClick={handleSave} 
               disabled={saving}
-              className="bg-gray-100 hover:bg-gray-100 text-black gap-2 w-full sm:w-auto"
+              className="gap-2 w-full sm:w-auto"
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              Guardar Cambios
+              Guardar cambios
             </Button>
           }
         />
@@ -145,7 +145,7 @@ const ShiftsSettingsView = () => {
         {/* Dependent Settings */}
         {settings.shifts_enabled && (
           <div className="space-y-4 animate-in slide-in-from-top-4 duration-300">
-            <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider pl-1 mt-6 mb-2">Comportamiento del POS</h3>
+            <h3 className="text-base font-bold text-gray-900 mt-6 mb-2">Comportamiento del POS</h3>
             
             <SettingRow 
               icon={Lock}
@@ -155,7 +155,7 @@ const ShiftsSettingsView = () => {
               onChange={(c) => setSettings({...settings, block_pos_when_closed: c})}
             />
 
-            <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider pl-1 mt-6 mb-2">Control de Efectivo</h3>
+            <h3 className="text-base font-bold text-gray-900 mt-6 mb-2">Control de Efectivo</h3>
 
             <SettingRow 
               icon={DollarSign}
@@ -173,7 +173,7 @@ const ShiftsSettingsView = () => {
               onChange={(c) => setSettings({...settings, require_ending_cash: c})}
             />
 
-            <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider pl-1 mt-6 mb-2">Impresión</h3>
+            <h3 className="text-base font-bold text-gray-900 mt-6 mb-2">Impresión</h3>
 
             <SettingRow 
               icon={Printer}

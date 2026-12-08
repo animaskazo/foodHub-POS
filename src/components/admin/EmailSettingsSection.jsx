@@ -112,11 +112,6 @@ export default function EmailSettingsSection({ organizationId, canEdit }) {
 
   return (
     <div className="space-y-8 p-6 md:p-8 animate-in fade-in">
-      <header>
-        <h3 className="text-base font-bold text-gray-900">Correos</h3>
-        <p className="text-sm text-gray-500">Decide qué correos se envían y cuándo pedir una reseña.</p>
-      </header>
-
       <ReviewRequestSettings organizationId={organizationId} canEdit={canEdit} />
 
       <section className="space-y-3">
@@ -129,7 +124,7 @@ export default function EmailSettingsSection({ organizationId, canEdit }) {
           {EMAIL_ROWS.map((row, index) => {
             const channels = settings[row.key] || [];
             return (
-              <div key={row.key} className={`px-5 py-4 ${index > 0 ? 'border-t border-gray-100' : ''}`}>
+              <div key={row.key} className={`py-4 ${index > 0 ? 'border-t border-gray-100' : ''}`}>
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <p className="text-sm font-semibold text-gray-900">{row.title}</p>

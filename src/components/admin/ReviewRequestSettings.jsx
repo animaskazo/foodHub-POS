@@ -76,7 +76,7 @@ export default function ReviewRequestSettings({ organizationId, canEdit }) {
 
   return (
     <section className="border-b border-gray-100">
-      <header className="flex items-start justify-between gap-4 border-b border-gray-100 px-5 py-4">
+      <header className="flex items-start justify-between gap-4 border-b border-gray-100 py-4">
         <div>
           <h4 className="text-sm font-semibold text-gray-900">Pedir reseña</h4>
           <p className="mt-0.5 text-xs text-gray-500">Enviamos un correo al cliente para que califique su pedido.</p>
@@ -86,7 +86,7 @@ export default function ReviewRequestSettings({ organizationId, canEdit }) {
         </span>
       </header>
 
-      <div className="space-y-6 px-5 py-5">
+      <div className="space-y-6 py-5">
         <div className="flex items-center justify-between gap-4">
           <div>
             <p className="text-sm font-medium text-gray-900">Enviar solicitud</p>
@@ -146,7 +146,7 @@ export default function ReviewRequestSettings({ organizationId, canEdit }) {
         </div>
       </div>
 
-      <footer className="flex flex-col-reverse gap-2 border-t border-gray-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <footer className="flex flex-col-reverse gap-2 border-t border-gray-100 py-4 sm:flex-row sm:items-center sm:justify-between">
         <Button variant="outline" onClick={handleTest} loading={testing} loadingText="Enviando...">
           Enviar correo de prueba
         </Button>

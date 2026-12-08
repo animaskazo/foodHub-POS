@@ -606,7 +606,7 @@ const SettingsView = () => {
   }
 
   const renderDayRow = (dayKey, dayData, onToggle, onTimeChange) => (
-    <div key={dayKey} className="flex flex-col sm:flex-row sm:items-center justify-between px-5 py-4 gap-4 border-b border-gray-100 last:border-b-0">
+    <div key={dayKey} className="flex flex-col sm:flex-row sm:items-center justify-between py-4 gap-4 border-b border-gray-100 last:border-b-0">
       <div className="flex items-center gap-3 min-w-[130px]">
         <span className={`w-2 h-2 rounded-full shrink-0 ${dayData.closed ? 'bg-red-400' : 'bg-emerald-500'}`} />
         <span className="font-bold text-sm text-gray-800">{daysTranslations[dayKey]}</span>
@@ -655,16 +655,26 @@ const SettingsView = () => {
     </div>
   );
 
+  const tabMeta = ({
+    general: { title: 'General', subtitle: 'Identidad, contacto, ubicación y cobros en caja de tu negocio.' },
+    hours: { title: 'Horarios', subtitle: 'Cuándo recibe pedidos tu local y cuándo se puede retirar.' },
+    staff: { title: 'Equipo', subtitle: 'Personas con acceso al POS de tu negocio.' },
+    printers: { title: 'Impresoras', subtitle: 'Conecta la impresora de tickets y personaliza el voucher.' },
+    payments: { title: 'Pasarelas de pago', subtitle: 'Activa Klap o Flow para cobrar online. El cliente elige cuál usar.' },
+    emails: { title: 'Correos', subtitle: 'Decide qué correos se envían y cuándo pedir una reseña.' },
+    coupons: { title: 'Cupones', subtitle: 'Crea descuentos para tus clientes.' },
+  })[activeTab] || { title: 'Configuración', subtitle: '' };
+
   return (
     <div className="min-h-full bg-gray-50 p-6 md:p-8">
-      <div className="max-w-7xl mx-auto">
-        <PageHeader 
-          title="Configuración del Negocio"
-          subtitle="Gestiona la información pública de tu local y tu equipo."
+      <div className="max-w-4xl mx-auto">
+        <PageHeader
+          title={tabMeta.title}
+          subtitle={tabMeta.subtitle}
         />
 
         <div className="pb-24">
-          <div className={activeTab === 'general' || activeTab === 'coupons' ? 'space-y-6' : 'bg-white rounded-2xl border border-gray-200 overflow-hidden'}>
+          <div className="space-y-6">
             {activeTab === 'general' && (
               <div className="space-y-6">
                 
@@ -875,16 +885,16 @@ const SettingsView = () => {
                     <p className="text-sm text-gray-500">Gestión de pagos en caja, pasarela online y preferencias del historial.</p>
                   </div>
 
-                  <div className="space-y-4">
+                  <div>
                     <SettingsOptionRow
-                      className="rounded-2xl border border-gray-200 bg-gray-50 p-4"
+                      className="py-4 border-b border-gray-100"
                       title="Pago en caja"
                       description="Permite que tus clientes paguen con efectivo o tarjeta al retirar o recibir su pedido."
                       control={(labelProps) => <Switch {...labelProps} checked={formData.accepts_local_payments !== false} onCheckedChange={(checked) => setFormData({...formData, accepts_local_payments: checked})} />}
                     />
                     <SettingsOptionRow
-                      className="rounded-2xl border border-gray-200 bg-gray-50 p-4"
-                      title="Ocultar Pedidos Cancelados"
+                      className="py-4"
+                      title="Ocultar pedidos cancelados"
                       description="Oculta los pedidos cancelados del registro diario y del historial de ventas."
                       control={(labelProps) => <Switch {...labelProps} checked={formData.hide_cancelled_orders === true} onCheckedChange={(checked) => setFormData({...formData, hide_cancelled_orders: checked})} />}
                     />
@@ -893,7 +903,7 @@ const SettingsView = () => {
 
                 {/* BLOQUE 5: Código QR del Menú */}
                 {formData.slug && (
-                  <div className="space-y-4">
+                  <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 md:p-8 space-y-6">
                     <div className="border-b border-gray-100 pb-4">
                       <h3 className="text-base font-bold text-gray-900">Código QR del Menú</h3>
                       <p className="text-sm text-gray-500">Descarga e imprime tu QR para mesas o vitrina.</p>
@@ -966,9 +976,9 @@ const SettingsView = () => {
             )}
 
             {activeTab === 'hours' && (
-              <div className="p-4 sm:p-6 md:p-8 space-y-6">
+              <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 md:p-8 space-y-6">
                 {/* Cierre temporal total de la tienda */}
-                <div className="px-5 py-4 space-y-4 border-b border-gray-100">
+                <div className="space-y-4 border-b border-gray-100 pb-6">
                   <SettingsOptionRow
                     title="Cerrar tienda temporalmente"
                     description="Los clientes podrán ver el menú, pero no podrán hacer pedidos (ni ahora ni programado). El aviso de cierre temporal se mostrará mientras esta opción esté activa."
@@ -1067,21 +1077,21 @@ const SettingsView = () => {
 
                     <div className="space-y-3">
                       <SettingsOptionRow
-                        className="px-5 py-4 border-b border-gray-100 last:border-b-0"
+                        className="py-4 border-b border-gray-100 last:border-b-0"
                         title="Pedidos para Ahora"
                         description="Permite recibir pedidos para ahora cuando el local esté dentro del horario comercial."
                         icon={Clock}
                         control={(labelProps) => <Switch {...labelProps} checked={instantEnabled} onCheckedChange={setInstantEnabled} />}
                       />
                       <SettingsOptionRow
-                        className="px-5 py-4 border-b border-gray-100 last:border-b-0"
+                        className="py-4 border-b border-gray-100 last:border-b-0"
                         title="Pedidos Programados"
                         description="Permite agendar pedidos para una hora futura dentro del horario de retiro, incluso si el local está cerrado ahora."
                         icon={CalendarClock}
                         control={(labelProps) => <Switch {...labelProps} checked={schedulingEnabled} onCheckedChange={setSchedulingEnabled} />}
                       />
                       <SettingsOptionRow
-                        className="px-5 py-4 border-b border-gray-100 last:border-b-0"
+                        className="py-4 border-b border-gray-100 last:border-b-0"
                         title="Tiempo de preparación"
                         description="Cuántos minutos de anticipación necesita tu local antes de que el cliente pueda agendar o retirar su pedido."
                         icon={Timer}
@@ -1124,9 +1134,9 @@ const SettingsView = () => {
             )}
 
             {activeTab === 'staff' && (
-              <div className="p-4 sm:p-6 md:p-8 space-y-4">
+              <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 md:p-8 space-y-6">
                 <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
-                  <h3 className="text-base font-bold text-gray-900">Equipo</h3>
+                  <p className="text-sm text-gray-500">Personas con acceso al POS de tu negocio.</p>
                   {!showInvite ? (
                     <Button size="sm" onClick={() => { setShowInvite(true); setCreatedTeamPin(null); }}>
                       + Invitar miembro
@@ -1257,7 +1267,7 @@ const SettingsView = () => {
 
             {/* Impresoras y Hardware Tab */}
             {activeTab === 'printers' && (
-              <div className="p-6 md:p-8 space-y-8 animate-in fade-in">
+              <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 md:p-8 space-y-8 animate-in fade-in">
                 
                 {/* Server Status */}
 <div className={`border rounded-xl p-4 flex items-center gap-3 ${serverStatus === 'connected' ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`}>
@@ -1435,9 +1445,8 @@ const SettingsView = () => {
 
             {/* Pasarela de Pago Tab */}
             {activeTab === 'payments' && (
-              <div className="p-6 md:p-8 space-y-8 animate-in fade-in">
+              <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 md:p-8 space-y-8 animate-in fade-in">
                 <div>
-                  <h3 className="text-base font-bold text-gray-900">Pasarelas de pago</h3>
                   <p className="text-gray-500 text-sm mt-1">Activa las pasarelas que quieras ofrecer en tu tienda online. El cliente elige cuál usar al pagar.</p>
                 </div>
 
@@ -1574,14 +1583,13 @@ const SettingsView = () => {
 
           {/* Coupons Tab */}
           {activeTab === 'emails' && ['owner', 'admin', 'manager'].includes(role) && (
-            <div>
+            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm">
               <EmailSettingsSection organizationId={orgId} canEdit={['owner', 'admin', 'manager'].includes(role)} />
             </div>
           )}
 
           {activeTab === 'coupons' && (
             <div className="space-y-4">
-              <h3 className="text-base font-bold text-gray-900">Cupones</h3>
               <CouponsSection orgId={orgId} />
             </div>
           )}
