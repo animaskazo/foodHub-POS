@@ -364,7 +364,7 @@ const DeliverySettingsView = () => {
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="flex items-start justify-between gap-4">
           <PageHeader
-            title="Configuración de Delivery"
+            title="Delivery"
             subtitle="Navega entre Delivery Propio y Uber Direct y activa cada método por separado"
           />
           <div className="flex items-center gap-4 shrink-0 pt-1">

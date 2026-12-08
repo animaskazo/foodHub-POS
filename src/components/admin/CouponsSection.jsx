@@ -211,9 +211,9 @@ const CouponsSection = ({ orgId }) => {
           <p className="text-sm text-gray-500">No se encontraron cupones con "{search}"</p>
         </div>
       ) : (
-        <div className="md:bg-white md:rounded-2xl md:border md:border-gray-200 md:overflow-hidden">
+        <div className="md:overflow-hidden md:rounded-xl md:border md:border-gray-100">
           {/* Table header */}
-          <div className="grid grid-cols-[1fr_100px_90px_90px_50px_120px] gap-3 px-6 py-3 bg-gray-50 border-b border-gray-200 text-[11px] font-bold text-gray-500 uppercase tracking-wider hidden md:grid">
+          <div className="grid grid-cols-[1fr_100px_90px_90px_50px_120px] gap-3 px-6 py-3 bg-gray-50 border-b border-gray-100 text-xs font-semibold text-gray-500 hidden md:grid">
             <span>Cupón</span>
             <span>Descuento</span>
             <span>Usos</span>

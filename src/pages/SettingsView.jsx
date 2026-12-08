@@ -1195,12 +1195,12 @@ const SettingsView = () => {
                     <p>No se encontraron miembros del staff.</p>
                   </div>
                 ) : (
-                  <div className="space-y-3">
+                  <div>
                     {staff.map(member => {
                       const busy = teamBusy === member.id;
                       const active = member.is_active !== false;
                       return (
-                      <div key={member.id} className={`flex flex-col gap-4 p-4 border border-gray-100 rounded-xl sm:flex-row sm:items-center sm:justify-between ${active ? '' : 'opacity-60'}`}>
+                      <div key={member.id} className={`flex flex-col gap-4 py-4 border-b border-gray-100 last:border-b-0 sm:flex-row sm:items-center sm:justify-between ${active ? '' : 'opacity-60'}`}>
                         <div className="flex items-center gap-4 min-w-0">
                           <User className="shrink-0 h-5 w-5" />
                           <div className="min-w-0">
@@ -1287,7 +1287,7 @@ const SettingsView = () => {
 
                  {/* Selector de impresora — siempre visible */}
                  {serverStatus === 'connected' && (
-                   <div className="border border-gray-200 rounded-xl p-4">
+                   <div className="border-t border-gray-100 pt-6">
                      <div className="flex items-center justify-between mb-2">
                         <label className="text-sm font-semibold text-gray-700">Impresora térmica</label>
                         <Button
@@ -1589,7 +1589,7 @@ const SettingsView = () => {
           )}
 
           {activeTab === 'coupons' && (
-            <div className="space-y-4">
+            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 md:p-8">
               <CouponsSection orgId={orgId} />
             </div>
           )}

@@ -269,7 +269,7 @@ const TablesSettingsView = () => {
     <div className="min-h-full bg-gray-50 p-6 md:p-8 flex flex-col">
       <div className="max-w-7xl mx-auto w-full flex-1 flex flex-col">
         <PageHeader 
-          title="Gestión de Zonas y Mesas"
+          title="Zonas y mesas"
           subtitle="Crea sectores, agrega mesas y diseña tu plano interactivo."
         />
 
