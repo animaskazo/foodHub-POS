@@ -670,12 +670,9 @@ const SettingsView = () => {
                 
                 {/* BLOQUE 1: Identidad y Marca */}
                 <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 md:p-8 space-y-6">
-                  <div className="flex items-center gap-3 border-b border-gray-100 pb-4">
-                    <Sparkles className="hidden shrink-0 sm:block w-5 h-5" />
-                    <div>
-                      <h3 className="text-base font-bold text-gray-900">Identidad y Marca</h3>
-                      <p className="text-sm text-gray-500">Personaliza el logotipo y la imagen o video de portada de tu negocio.</p>
-                    </div>
+                  <div className="border-b border-gray-100 pb-4">
+                    <h3 className="text-base font-bold text-gray-900">Identidad y Marca</h3>
+                    <p className="text-sm text-gray-500">Personaliza el logotipo y la imagen o video de portada de tu negocio.</p>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -738,12 +735,9 @@ const SettingsView = () => {
 
                 {/* BLOQUE 2: Información Principal */}
                 <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 md:p-8 space-y-6">
-                  <div className="flex items-center gap-3 border-b border-gray-100 pb-4">
-                    <Store className="hidden shrink-0 sm:block w-5 h-5" />
-                    <div>
-                      <h3 className="text-base font-bold text-gray-900">Información Principal</h3>
-                      <p className="text-sm text-gray-500">Nombre comercial, enlace web personalizado y presentación del negocio.</p>
-                    </div>
+                  <div className="border-b border-gray-100 pb-4">
+                    <h3 className="text-base font-bold text-gray-900">Información Principal</h3>
+                    <p className="text-sm text-gray-500">Nombre comercial, enlace web personalizado y presentación del negocio.</p>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -827,12 +821,9 @@ const SettingsView = () => {
 
                 {/* BLOQUE 3: Contacto y Geolocalización */}
                 <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 md:p-8 space-y-6">
-                  <div className="flex items-center gap-3 border-b border-gray-100 pb-4">
-                    <MapPin className="hidden shrink-0 sm:block w-5 h-5" />
-                    <div>
-                      <h3 className="text-base font-bold text-gray-900">Contacto y Geolocalización</h3>
-                      <p className="text-sm text-gray-500">Teléfono, correo electrónico de contacto y punto de ubicación en el mapa.</p>
-                    </div>
+                  <div className="border-b border-gray-100 pb-4">
+                    <h3 className="text-base font-bold text-gray-900">Contacto y Geolocalización</h3>
+                    <p className="text-sm text-gray-500">Teléfono, correo electrónico de contacto y punto de ubicación en el mapa.</p>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -879,12 +870,9 @@ const SettingsView = () => {
 
                 {/* BLOQUE 4: Operación y Métodos de Pago */}
                 <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 md:p-8 space-y-6">
-                  <div className="flex items-center gap-3 border-b border-gray-100 pb-4">
-                    <CreditCard className="hidden shrink-0 sm:block w-5 h-5" />
-                    <div>
-                      <h3 className="text-base font-bold text-gray-900">Operación y Métodos de Pago</h3>
-                      <p className="text-sm text-gray-500">Gestión de pagos en caja, pasarela online y preferencias del historial.</p>
-                    </div>
+                  <div className="border-b border-gray-100 pb-4">
+                    <h3 className="text-base font-bold text-gray-900">Operación y Métodos de Pago</h3>
+                    <p className="text-sm text-gray-500">Gestión de pagos en caja, pasarela online y preferencias del historial.</p>
                   </div>
 
                   <div className="space-y-4">
@@ -906,12 +894,9 @@ const SettingsView = () => {
                 {/* BLOQUE 5: Código QR del Menú */}
                 {formData.slug && (
                   <div className="space-y-4">
-                    <div className="flex items-center gap-3 border-b border-gray-100 pb-4">
-                      <QrCode className="hidden shrink-0 sm:block w-5 h-5" />
-                      <div>
-                        <h3 className="text-base font-bold text-gray-900">Código QR del Menú</h3>
-                        <p className="text-sm text-gray-500">Descarga e imprime tu QR para mesas o vitrina.</p>
-                      </div>
+                    <div className="border-b border-gray-100 pb-4">
+                      <h3 className="text-base font-bold text-gray-900">Código QR del Menú</h3>
+                      <p className="text-sm text-gray-500">Descarga e imprime tu QR para mesas o vitrina.</p>
                     </div>
 
                     <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-2">
