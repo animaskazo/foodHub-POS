@@ -112,81 +112,90 @@ export default function EmailSettingsSection({ organizationId, canEdit }) {
   }
 
   return (
-    <div className="p-6 md:p-8 space-y-8 animate-in fade-in">
-      <ReviewRequestSettings organizationId={organizationId} canEdit={canEdit} />
-      <div>
-        <div className="flex items-center gap-3">
-          <Mail className="h-5 w-5 text-gray-700" />
-          <h3 className="font-bold text-gray-900 text-lg">Correos</h3>
+    <div className="space-y-8 p-6 md:p-8 animate-in fade-in">
+      <header className="flex items-start gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gray-100">
+          <Mail className="h-5 w-5 text-gray-700" aria-hidden="true" />
         </div>
-        <p className="text-gray-500 text-sm mt-1">
-          Elige qué correos se envían según cómo se entrega cada venta: app, POS web, tienda online y WhatsApp.
-        </p>
-      </div>
+        <div>
+          <h3 className="text-lg font-bold text-gray-900">Correos</h3>
+          <p className="mt-0.5 text-sm text-gray-500">Decide qué correos se envían y cuándo pedir una reseña.</p>
+        </div>
+      </header>
 
-      {EMAIL_ROWS.map((row) => {
-        const channels = settings[row.key] || [];
-        return (
-          <div key={row.key} className="border border-gray-200 rounded-2xl p-5 space-y-4">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="font-semibold text-gray-900">{row.title}</p>
-                <p className="text-gray-500 text-sm mt-1">{row.description}</p>
-              </div>
-              <span className="text-xs font-medium text-gray-600 bg-gray-100 rounded-full px-3 py-1 whitespace-nowrap">
-                {summarize(channels)}
-              </span>
-            </div>
+      <ReviewRequestSettings organizationId={organizationId} canEdit={canEdit} />
 
-            <div className="divide-y divide-gray-100">
-              {EMAIL_CHANNELS.map((channel) => {
-                const key = `${row.key}:${channel.key}`;
-                return (
-                  <div key={channel.key} className="flex items-center justify-between gap-4 py-3">
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">{channel.label}</p>
-                      <p className="text-xs text-gray-500">{channel.description}</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {savingKey === key && <Spinner size="xs" />}
-                      <Switch
-                        checked={channels.includes(channel.key)}
-                        disabled={disabled}
-                        onCheckedChange={(checked) => toggleChannel(row.key, channel.key, checked)}
-                        aria-label={`${row.title}: ${channel.label}`}
-                      />
-                    </div>
+      <section className="space-y-3">
+        <div>
+          <h4 className="text-sm font-semibold text-gray-900">Correos de ventas</h4>
+          <p className="text-xs text-gray-500">Elige qué correos llegan según cómo se entrega cada venta: app, POS web, tienda online y WhatsApp.</p>
+        </div>
+
+        <div className="divide-y divide-gray-100 rounded-2xl border border-gray-200 bg-white">
+          {EMAIL_ROWS.map((row) => {
+            const channels = settings[row.key] || [];
+            return (
+              <div key={row.key} className="space-y-4 px-5 py-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-semibold text-gray-900">{row.title}</p>
+                    <p className="mt-0.5 text-xs text-gray-500">{row.description}</p>
                   </div>
-                );
-              })}
-            </div>
-
-            {row.key === 'sale_notification_channels' && (
-              <div className="pt-2">
-                <label htmlFor="sale-notification-to" className="text-sm font-semibold text-gray-700 mb-2 block">Enviar a</label>
-                <div className="flex items-center gap-2">
-                  <input
-                    id="sale-notification-to"
-                    type="email"
-                    value={recipient}
-                    disabled={disabled}
-                    placeholder="Correo del negocio"
-                    onChange={(e) => { setRecipient(e.target.value); setRecipientError(''); }}
-                    onBlur={saveRecipient}
-                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); saveRecipient(); } }}
-                    className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-black transition-all disabled:opacity-60"
-                  />
-                  {savingKey === 'sale_notification_to' && <Spinner size="xs" />}
+                  <span className="whitespace-nowrap rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600">
+                    {summarize(channels)}
+                  </span>
                 </div>
-                {recipientError
-                  ? <p className="text-xs text-red-600 mt-1">{recipientError}</p>
-                  : <p className="text-xs text-gray-500 mt-1">Vacío = el correo del negocio.</p>}
+
+                <div className="divide-y divide-gray-100 rounded-xl border border-gray-100">
+                  {EMAIL_CHANNELS.map((channel) => {
+                    const key = `${row.key}:${channel.key}`;
+                    return (
+                      <div key={channel.key} className="flex items-center justify-between gap-4 px-4 py-3">
+                        <div>
+                          <p className="text-sm font-medium text-gray-900">{channel.label}</p>
+                          <p className="text-xs text-gray-500">{channel.description}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {savingKey === key && <Spinner size="xs" />}
+                          <Switch
+                            checked={channels.includes(channel.key)}
+                            disabled={disabled}
+                            onCheckedChange={(checked) => toggleChannel(row.key, channel.key, checked)}
+                            aria-label={`${row.title}: ${channel.label}`}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {row.key === 'sale_notification_channels' && (
+                  <div className="space-y-2 pt-1">
+                    <label htmlFor="sale-notification-to" className="block text-sm font-medium text-gray-900">Enviar a</label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        id="sale-notification-to"
+                        type="email"
+                        value={recipient}
+                        disabled={disabled}
+                        placeholder="Correo del negocio"
+                        onChange={(e) => { setRecipient(e.target.value); setRecipientError(''); }}
+                        onBlur={saveRecipient}
+                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); saveRecipient(); } }}
+                        className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-black disabled:opacity-60"
+                      />
+                      {savingKey === 'sale_notification_to' && <Spinner size="xs" />}
+                    </div>
+                    {recipientError
+                      ? <p className="text-xs text-red-600">{recipientError}</p>
+                      : <p className="text-xs text-gray-500">Vacío = el correo del negocio.</p>}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        );
-      })}
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }
-
