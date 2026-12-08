@@ -50,10 +50,26 @@ export async function getReviewSettings(organizationId) {
 
 export async function updateReviewSettings(organizationId, { enabled, delayMinutes }) {
   const minutes = Math.min(1440, Math.max(5, Math.round(Number(delayMinutes) || 60)));
-  const { error } = await supabase
-    .from('organizations')
-    .update({ review_request_enabled: enabled === true, review_request_delay_minutes: minutes })
-    .eq('id', organizationId);
-  if (error) throw error;
+  const { error } = await supabase.rpc('update_review_settings', {
+    p_enabled: enabled === true,
+    p_delay_minutes: minutes,
+  });
+  if (error) throw new Error(error.message || 'No se pudo guardar la configuración de reseñas.');
   return { enabled: enabled === true, delayMinutes: minutes };
+}
+
+export async function sendReviewTestEmail() {
+  const { data, error } = await supabase.functions.invoke('send-review-test', { body: {} });
+  if (error) {
+    let message = 'No se pudo enviar el correo de prueba.';
+    try {
+      const payload = await error.context?.json?.();
+      if (payload?.error) message = payload.error;
+    } catch {
+      // Sin cuerpo JSON: mantenemos el mensaje genérico.
+    }
+    throw new Error(message);
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
 }

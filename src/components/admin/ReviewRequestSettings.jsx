@@ -4,13 +4,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import Skeleton from '@/components/ui/Skeleton';
-import { getReviewSettings, updateReviewSettings } from '../../services/orderReviewService';
+import { getReviewSettings, sendReviewTestEmail, updateReviewSettings } from '../../services/orderReviewService';
 
 export default function ReviewRequestSettings({ organizationId, canEdit }) {
   const [loading, setLoading] = useState(true);
   const [enabled, setEnabled] = useState(true);
   const [delay, setDelay] = useState('60');
   const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
 
   useEffect(() => {
     if (!organizationId) return undefined;
@@ -43,6 +44,18 @@ export default function ReviewRequestSettings({ organizationId, canEdit }) {
     }
   };
 
+  const handleTest = async () => {
+    setTesting(true);
+    try {
+      const data = await sendReviewTestEmail();
+      toast.success(`Correo de prueba enviado a ${data.email}.`);
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setTesting(false);
+    }
+  };
+
   if (loading) return <Skeleton className="h-28 w-full rounded-2xl" />;
 
   return (
@@ -60,7 +73,8 @@ export default function ReviewRequestSettings({ organizationId, canEdit }) {
         <Input id="review-delay" type="number" min={5} max={1440} value={delay} onChange={(e) => setDelay(e.target.value)} disabled={!canEdit} className="max-w-[160px]" />
       </div>
       {canEdit && (
-        <div className="flex justify-end">
+        <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+          <Button variant="outline" onClick={handleTest} loading={testing} loadingText="Enviando...">Enviar correo de prueba</Button>
           <Button onClick={handleSave} loading={saving} loadingText="Guardando...">Guardar</Button>
         </div>
       )}
