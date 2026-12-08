@@ -674,7 +674,7 @@ const SettingsView = () => {
                     <Sparkles className="hidden shrink-0 sm:block w-5 h-5" />
                     <div>
                       <h3 className="text-base font-bold text-gray-900">Identidad y Marca</h3>
-                      <p className="text-xs text-gray-500">Personaliza el logotipo y la imagen o video de portada de tu negocio.</p>
+                      <p className="text-sm text-gray-500">Personaliza el logotipo y la imagen o video de portada de tu negocio.</p>
                     </div>
                   </div>
 
@@ -742,7 +742,7 @@ const SettingsView = () => {
                     <Store className="hidden shrink-0 sm:block w-5 h-5" />
                     <div>
                       <h3 className="text-base font-bold text-gray-900">Información Principal</h3>
-                      <p className="text-xs text-gray-500">Nombre comercial, enlace web personalizado y presentación del negocio.</p>
+                      <p className="text-sm text-gray-500">Nombre comercial, enlace web personalizado y presentación del negocio.</p>
                     </div>
                   </div>
 
@@ -831,7 +831,7 @@ const SettingsView = () => {
                     <MapPin className="hidden shrink-0 sm:block w-5 h-5" />
                     <div>
                       <h3 className="text-base font-bold text-gray-900">Contacto y Geolocalización</h3>
-                      <p className="text-xs text-gray-500">Teléfono, correo electrónico de contacto y punto de ubicación en el mapa.</p>
+                      <p className="text-sm text-gray-500">Teléfono, correo electrónico de contacto y punto de ubicación en el mapa.</p>
                     </div>
                   </div>
 
@@ -883,7 +883,7 @@ const SettingsView = () => {
                     <CreditCard className="hidden shrink-0 sm:block w-5 h-5" />
                     <div>
                       <h3 className="text-base font-bold text-gray-900">Operación y Métodos de Pago</h3>
-                      <p className="text-xs text-gray-500">Gestión de pagos en caja, pasarela online y preferencias del historial.</p>
+                      <p className="text-sm text-gray-500">Gestión de pagos en caja, pasarela online y preferencias del historial.</p>
                     </div>
                   </div>
 
@@ -910,7 +910,7 @@ const SettingsView = () => {
                       <QrCode className="hidden shrink-0 sm:block w-5 h-5" />
                       <div>
                         <h3 className="text-base font-bold text-gray-900">Código QR del Menú</h3>
-                        <p className="text-xs text-gray-500">Descarga e imprime tu QR para mesas o vitrina.</p>
+                        <p className="text-sm text-gray-500">Descarga e imprime tu QR para mesas o vitrina.</p>
                       </div>
                     </div>
 
@@ -1043,7 +1043,7 @@ const SettingsView = () => {
                 {hoursTab === 'comercial' && (
                   <>
                     <div>
-                      <h3 className="text-lg font-bold text-gray-900 mb-1">Horario Comercial</h3>
+                      <h3 className="text-base font-bold text-gray-900">Horario Comercial</h3>
                       <p className="text-sm text-gray-500">Horario en que tu local acepta pedidos para ahora. Los pedidos programados pueden seguir disponibles fuera de este horario.</p>
                     </div>
 
@@ -1074,7 +1074,7 @@ const SettingsView = () => {
                 {hoursTab === 'retiro' && (
                   <>
                     <div>
-                      <h3 className="text-lg font-bold text-gray-900 mb-1">Horarios de Retiro</h3>
+                      <h3 className="text-base font-bold text-gray-900">Horarios de Retiro</h3>
                       <p className="text-sm text-gray-500">
                         Define los horarios de retiro disponibles para pedidos programados. Tus clientes pueden entrar y agendar aunque el local esté cerrado en ese momento.
                       </p>
@@ -1141,7 +1141,7 @@ const SettingsView = () => {
             {activeTab === 'staff' && (
               <div className="p-4 sm:p-6 md:p-8 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
-                  <h3 className="text-lg font-semibold text-gray-900">Equipo</h3>
+                  <h3 className="text-base font-bold text-gray-900">Equipo</h3>
                   {!showInvite ? (
                     <Button size="sm" onClick={() => { setShowInvite(true); setCreatedTeamPin(null); }}>
                       + Invitar miembro
@@ -1343,8 +1343,8 @@ const SettingsView = () => {
                   </div>
 
                   {/* Mensaje personalizado en ticket */}
-                  <div className="border border-gray-200 rounded-xl p-4">
-                    <h3 className="font-bold text-gray-900 text-lg">Mensaje personalizado</h3>
+                  <div className="border-t border-gray-100 pt-6">
+                    <h4 className="text-sm font-semibold text-gray-900">Mensaje personalizado</h4>
                     <p className="text-gray-500 text-sm mt-1">
                       Tras imprimir el voucher y cortar el papel, saldrá un segundo ticket con este mensaje.
                       Si el pedido tiene nombre de cliente guardado, se agrega un saludo: Hola cliente.
@@ -1386,9 +1386,9 @@ const SettingsView = () => {
 
                   {/* Guía de Configuración */}
                   <div className="border-t border-gray-200 pt-8">
-                    <h3 className="font-bold text-gray-900 text-lg mb-4 flex items-center gap-2">
+                    <h4 className="text-sm font-semibold text-gray-900 mb-4 flex items-center gap-2">
                       <Info className="h-5 w-5" /> Guía de Instalación (Python Print Server)
-                    </h3>
+                    </h4>
 
                     <div className="space-y-6 text-sm text-gray-700">
                       {/* Windows */}
@@ -1452,11 +1452,11 @@ const SettingsView = () => {
             {activeTab === 'payments' && (
               <div className="p-6 md:p-8 space-y-8 animate-in fade-in">
                 <div>
-                  <h3 className="font-bold text-gray-900 text-lg">Pasarelas de pago</h3>
+                  <h3 className="text-base font-bold text-gray-900">Pasarelas de pago</h3>
                   <p className="text-gray-500 text-sm mt-1">Activa las pasarelas que quieras ofrecer en tu tienda online. El cliente elige cuál usar al pagar.</p>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 md:p-8 space-y-6">
+                <div className="space-y-6 border-t border-gray-100 pt-8">
                   <SettingsOptionRow
                     title="Klap"
                     description="Permite pagar con tarjeta de crédito o débito. Usa tu API key o la predeterminada de la plataforma."
@@ -1545,7 +1545,7 @@ const SettingsView = () => {
                 </div>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 md:p-8 space-y-6">
+                <div className="space-y-6 border-t border-gray-100 pt-8">
                   <SettingsOptionRow
                     title="Flow"
                     description="Permite pagar con tarjeta de crédito o débito con Flow. Puedes tener Klap y Flow activos al mismo tiempo."
@@ -1565,7 +1565,7 @@ const SettingsView = () => {
                 </div>
 
                 <div>
-                  <h3 className="font-bold text-gray-900 text-lg mb-3">¿Cómo funcionan los pagos online?</h3>
+                  <h4 className="text-sm font-semibold text-gray-900 mb-3">¿Cómo funcionan los pagos online?</h4>
                   <div className="space-y-2 text-sm text-gray-700">
                     <p>Klap (Multicaja) procesa pagos con tarjeta de crédito y débito de forma segura.</p>
                     <p className="font-semibold text-gray-900">Flujo del pago:</p>
@@ -1589,14 +1589,14 @@ const SettingsView = () => {
 
           {/* Coupons Tab */}
           {activeTab === 'emails' && ['owner', 'admin', 'manager'].includes(role) && (
-            <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+            <div>
               <EmailSettingsSection organizationId={orgId} canEdit={['owner', 'admin', 'manager'].includes(role)} />
             </div>
           )}
 
           {activeTab === 'coupons' && (
             <div className="space-y-4">
-              <h2 className="text-2xl font-bold text-gray-900">Cupones</h2>
+              <h3 className="text-base font-bold text-gray-900">Cupones</h3>
               <CouponsSection orgId={orgId} />
             </div>
           )}

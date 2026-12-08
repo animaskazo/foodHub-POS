@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Mail } from 'lucide-react';
 import ReviewRequestSettings from './ReviewRequestSettings';
 import { Switch } from '@/components/ui/switch';
 import { Spinner } from '@/components/ui/Spinner';
@@ -113,14 +112,9 @@ export default function EmailSettingsSection({ organizationId, canEdit }) {
 
   return (
     <div className="space-y-8 p-6 md:p-8 animate-in fade-in">
-      <header className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gray-100">
-          <Mail className="h-5 w-5 text-gray-700" aria-hidden="true" />
-        </div>
-        <div>
-          <h3 className="text-lg font-bold text-gray-900">Correos</h3>
-          <p className="mt-0.5 text-sm text-gray-500">Decide qué correos se envían y cuándo pedir una reseña.</p>
-        </div>
+      <header>
+        <h3 className="text-base font-bold text-gray-900">Correos</h3>
+        <p className="text-sm text-gray-500">Decide qué correos se envían y cuándo pedir una reseña.</p>
       </header>
 
       <ReviewRequestSettings organizationId={organizationId} canEdit={canEdit} />
@@ -128,10 +122,10 @@ export default function EmailSettingsSection({ organizationId, canEdit }) {
       <section className="space-y-3">
         <div>
           <h4 className="text-sm font-semibold text-gray-900">Correos de ventas</h4>
-          <p className="text-xs text-gray-500">Elige qué correos llegan según cómo se entrega cada venta: app, POS web, tienda online y WhatsApp.</p>
+          <p className="text-sm text-gray-500">Elige qué correos llegan según cómo se entrega cada venta: app, POS web, tienda online y WhatsApp.</p>
         </div>
 
-        <div className="rounded-2xl border border-gray-200 bg-white">
+        <div>
           {EMAIL_ROWS.map((row, index) => {
             const channels = settings[row.key] || [];
             return (

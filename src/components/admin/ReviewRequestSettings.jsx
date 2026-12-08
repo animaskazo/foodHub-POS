@@ -75,7 +75,7 @@ export default function ReviewRequestSettings({ organizationId, canEdit }) {
   const controlsDisabled = !canEdit || !enabled;
 
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white">
+    <section className="border-b border-gray-100">
       <header className="flex items-start justify-between gap-4 border-b border-gray-100 px-5 py-4">
         <div>
           <h4 className="text-sm font-semibold text-gray-900">Pedir reseña</h4>

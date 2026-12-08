@@ -67,7 +67,7 @@ export default function FlowCredentialsSection() {
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="flex items-center gap-2 font-bold text-gray-900 text-lg">
+        <h3 className="flex items-center gap-2 text-base font-bold text-gray-900">
           <KeyRound className="w-5 h-5 shrink-0" aria-hidden="true" />
           Cuenta de Flow
         </h3>
