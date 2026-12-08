@@ -279,14 +279,14 @@ const TablesSettingsView = () => {
           <div className="w-full lg:w-80 flex flex-col gap-6 shrink-0">
             
             {/* Zones Section */}
-            <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
-              <h3 className="font-bold text-gray-900 mb-4">Sectores (Zonas)</h3>
+            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+              <h3 className="text-base font-bold text-gray-900 mb-4">Zonas</h3>
               
               <div className="flex gap-2 mb-4">
                 <input 
                   type="text" 
                   placeholder="Ej. Terraza, Salón..."
-                  className="flex-1 bg-gray-50 border border-gray-200 rounded-full px-4 py-2 text-sm focus:outline-none focus:border-black focus:ring-1 focus:ring-black"
+                  className="flex-1 bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-black"
                   value={newZoneName}
                   onChange={e => setNewZoneName(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') handleSaveZone(); }}
@@ -311,7 +311,7 @@ const TablesSettingsView = () => {
                   <div 
                     key={z.id}
                     onClick={() => setActiveZoneId(z.id)}
-                    className={`flex items-center justify-between p-3 rounded-full border cursor-pointer transition ${activeZoneId === z.id ? 'border-black bg-gray-50' : 'border-gray-100 hover:bg-gray-50'}`}
+                    className={`flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer transition ${activeZoneId === z.id ? 'bg-gray-100' : 'hover:bg-gray-50'}`}
                   >
                     <span className={`font-semibold text-sm ${activeZoneId === z.id ? 'text-black' : 'text-gray-700'}`}>{z.name}</span>
                     <div className="flex items-center gap-1">
@@ -343,14 +343,14 @@ const TablesSettingsView = () => {
 
             {/* Tables Section */}
             {activeZoneId && (
-              <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex-1 flex flex-col">
-                <h3 className="font-bold text-gray-900 mb-4">Mesas en {zones.find(z => z.id === activeZoneId)?.name}</h3>
+              <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm flex-1 flex flex-col">
+                <h3 className="text-base font-bold text-gray-900 mb-4">Mesas en {zones.find(z => z.id === activeZoneId)?.name}</h3>
                 
                 <div className="space-y-3 mb-4">
                   <input 
                     type="text" 
                     placeholder="Nombre (ej. Mesa 1)"
-                    className="w-full bg-gray-50 border border-gray-200 rounded-full px-4 py-2 text-sm focus:outline-none focus:border-black focus:ring-1 focus:ring-black"
+                    className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-black"
                     value={newTable.name}
                     onChange={e => setNewTable({...newTable, name: e.target.value})}
                     onKeyDown={e => { if (e.key === 'Enter') handleSaveTable(); }}
@@ -362,14 +362,14 @@ const TablesSettingsView = () => {
                         type="number" 
                         min="1"
                         placeholder="Personas"
-                        className="w-full bg-gray-50 border border-gray-200 rounded-full pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-black focus:ring-1 focus:ring-black"
+                        className="w-full bg-white border border-gray-200 rounded-xl pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-black"
                         value={newTable.capacity}
                         onChange={e => setNewTable({...newTable, capacity: Math.max(1, Number(e.target.value) || 1)})}
                         title="Capacidad de personas en la mesa"
                       />
                     </div>
                     <select 
-                      className="flex-1 bg-gray-50 border border-gray-200 rounded-full px-4 py-2 text-sm focus:outline-none focus:border-black focus:ring-1 focus:ring-black"
+                      className="flex-1 bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-black"
                       value={newTable.shape}
                       onChange={e => setNewTable({...newTable, shape: e.target.value})}
                     >
@@ -384,7 +384,7 @@ const TablesSettingsView = () => {
                       onClick={handleSaveTable}
                       className="flex-1"
                     >
-                      {editingTable ? 'Guardar Cambios' : 'Agregar Mesa'}
+                      {editingTable ? 'Guardar cambios' : 'Agregar mesa'}
                     </Button>
                     {editingTable && (
                       <Button
@@ -398,9 +398,9 @@ const TablesSettingsView = () => {
                   </div>
                 </div>
 
-                <div className="flex-1 overflow-y-auto space-y-2 min-h-[150px]">
+                <div className="flex-1 overflow-y-auto min-h-[150px]">
                   {activeTables.map(t => (
-                    <div key={t.id} className="flex items-center justify-between p-3 rounded-full border border-gray-100 bg-gray-50">
+                    <div key={t.id} className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
                       <div>
                         <span className="font-semibold text-sm text-gray-800 block">{t.name}</span>
                         <span className="text-xs text-gray-500">{t.capacity} personas · {t.shape === 'round' ? 'Redonda' : t.shape === 'rectangle' ? 'Rectangular' : 'Cuadrada'}</span>
@@ -446,10 +446,10 @@ const TablesSettingsView = () => {
           <div className="flex-1 bg-white rounded-2xl border border-gray-200 shadow-sm flex flex-col overflow-hidden relative">
             
             {/* Toolbar */}
-            <div className="h-14 border-b border-gray-200 flex items-center justify-between px-6 bg-gray-50/50">
-              <h3 className="font-bold text-gray-700 text-sm">Plano del Sector</h3>
+            <div className="h-14 border-b border-gray-100 flex items-center justify-between px-6 bg-white">
+              <h3 className="text-base font-bold text-gray-900">Plano del sector</h3>
               <Button size="sm" onClick={handleSaveMap}>
-                <Save  aria-hidden="true" /> Guardar Plano
+                <Save  aria-hidden="true" /> Guardar plano
               </Button>
             </div>
 
