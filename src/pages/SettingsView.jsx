@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 
 import { SettingsOptionRow } from '../components/ui/SettingsOptionRow';
+import FlowCredentialsSection from '../components/admin/FlowCredentialsSection';
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
@@ -98,6 +99,7 @@ const SettingsView = () => {
     store_lat: null,
     store_lng: null,
     accepts_online_payments: true,
+    flow_payments_enabled: false,
     online_payments_allowed: false,
     accepts_local_payments: true,
     hide_cancelled_orders: false
@@ -381,6 +383,7 @@ const SettingsView = () => {
           store_lat: orgData.store_lat || null,
           store_lng: orgData.store_lng || null,
           accepts_online_payments: orgData.accepts_online_payments !== false,
+          flow_payments_enabled: orgData.flow_payments_enabled === true,
           online_payments_allowed: orgData.online_payments_allowed === true,
           accepts_local_payments: orgData.accepts_local_payments !== false,
           hide_cancelled_orders: orgData.hide_cancelled_orders === true
@@ -483,6 +486,7 @@ const SettingsView = () => {
         store_lat: formData.store_lat,
         store_lng: formData.store_lng,
         accepts_online_payments: formData.accepts_online_payments,
+        flow_payments_enabled: formData.flow_payments_enabled,
         accepts_local_payments: formData.accepts_local_payments !== false,
         hide_cancelled_orders: formData.hide_cancelled_orders === true
       });
@@ -889,12 +893,6 @@ const SettingsView = () => {
                       title="Habilitar Pago en Caja"
                       description="Permite que tus clientes paguen con efectivo o tarjeta al retirar o recibir su pedido."
                       control={(labelProps) => <Switch {...labelProps} checked={formData.accepts_local_payments !== false} onCheckedChange={(checked) => setFormData({...formData, accepts_local_payments: checked})} />}
-                    />
-                    <SettingsOptionRow
-                      className="rounded-2xl border border-gray-200 bg-gray-50 p-4"
-                      title="Habilitar Pago en Línea (Klap)"
-                      description="Permite que tus clientes paguen con tarjetas de crédito o débito a través de la web."
-                      control={(labelProps) => <Switch {...labelProps} checked={formData.accepts_online_payments !== false} onCheckedChange={(checked) => setFormData({...formData, accepts_online_payments: checked})} />}
                     />
                     <SettingsOptionRow
                       className="rounded-2xl border border-gray-200 bg-gray-50 p-4"
@@ -1453,9 +1451,21 @@ const SettingsView = () => {
             {/* Pasarela de Pago Tab */}
             {activeTab === 'payments' && (
               <div className="p-6 md:p-8 space-y-8 animate-in fade-in">
-                
                 <div>
-                  <h3 className="font-bold text-gray-900 text-lg">API Key de Klap</h3>
+                  <h3 className="font-bold text-gray-900 text-lg">Pasarelas de pago</h3>
+                  <p className="text-gray-500 text-sm mt-1">Activa las pasarelas que quieras ofrecer en tu tienda online. El cliente elige cuál usar al pagar.</p>
+                </div>
+
+                <div className="rounded-2xl border border-gray-200 p-6 space-y-6">
+                  <SettingsOptionRow
+                    className="rounded-2xl border border-gray-200 bg-gray-50 p-4"
+                    title="Klap"
+                    description="Permite pagar con tarjeta de crédito o débito. Usa tu API key o la predeterminada de la plataforma."
+                    control={(labelProps) => <Switch {...labelProps} checked={formData.accepts_online_payments !== false} onCheckedChange={(checked) => setFormData({...formData, accepts_online_payments: checked})} />}
+                  />
+
+                <div>
+                  <h4 className="font-bold text-gray-900">API Key de Klap</h4>
                   <p className="text-gray-500 text-sm mt-1">
                     Ingresa tu propia API key para procesar pagos online. Si no ingresas una, se usará la predeterminada de la plataforma.
                   </p>
@@ -1533,6 +1543,23 @@ const SettingsView = () => {
                       )}
                     </div>
                   </div>
+                </div>
+                </div>
+
+                <div className="rounded-2xl border border-gray-200 p-6 space-y-6">
+                  <SettingsOptionRow
+                    className="rounded-2xl border border-gray-200 bg-gray-50 p-4"
+                    title="Flow"
+                    description="Permite pagar con tarjeta de crédito o débito con Flow. Puedes tener Klap y Flow activos al mismo tiempo."
+                    control={(labelProps) => <Switch {...labelProps} checked={formData.flow_payments_enabled === true} onCheckedChange={(checked) => setFormData({...formData, flow_payments_enabled: checked})} />}
+                  />
+                  {['owner', 'admin'].includes(role) && <FlowCredentialsSection />}
+                </div>
+
+                <div className="flex justify-end">
+                  <Button onClick={handleSaveGeneral} loading={saving} loadingText="Guardando...">
+                    Guardar pasarelas
+                  </Button>
                 </div>
 
                 <div>

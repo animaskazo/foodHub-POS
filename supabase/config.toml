@@ -80,3 +80,15 @@ verify_jwt = true
 [functions.send-subscription-announcement]
 enabled = true
 verify_jwt = true
+
+[functions.flow-payment-webhook]
+enabled = true
+verify_jwt = false
+
+[functions.flow-payment-return]
+enabled = true
+verify_jwt = false
+
+[functions.order-review]
+enabled = true
+verify_jwt = false

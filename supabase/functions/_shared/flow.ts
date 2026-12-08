@@ -25,11 +25,20 @@ export function requireFlowCredentials() {
   if (!FLOW_API_KEY || !FLOW_SECRET_KEY) throw new Error("Faltan FLOW_API_KEY y FLOW_SECRET_KEY en los secretos de Supabase.");
 }
 
-async function signature(params: Record<string, string | number>) {
-  requireFlowCredentials();
+export type FlowCreds = { apiKey: string; secretKey: string; baseUrl: string };
+
+export function defaultFlowCreds(): FlowCreds {
+  return { apiKey: FLOW_API_KEY, secretKey: FLOW_SECRET_KEY, baseUrl: FLOW_API_BASE_URL };
+}
+
+export function flowBaseUrl(environment: string) {
+  return environment === "production" ? "https://www.flow.cl/api" : "https://sandbox.flow.cl/api";
+}
+
+async function signature(params: Record<string, string | number>, secretKey: string) {
   const data = Object.keys(params).sort().map((key) => `${key}${params[key]}`).join("");
   const key = await crypto.subtle.importKey(
-    "raw", new TextEncoder().encode(FLOW_SECRET_KEY), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+    "raw", new TextEncoder().encode(secretKey), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
   );
   const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(data)));
   return Array.from(digest).map((value) => value.toString(16).padStart(2, "0")).join("");
@@ -44,11 +53,14 @@ export async function flowRequest(
   endpoint: string,
   method: "GET" | "POST",
   input: Record<string, string | number>,
+  creds?: FlowCreds,
 ) {
-  requireFlowCredentials();
-  const params: Record<string, string | number> = { ...input, apiKey: FLOW_API_KEY };
-  const signed = { ...params, s: await signature(params) };
-  const url = new URL(`${FLOW_API_BASE_URL}/${endpoint.replace(/^\//, "")}`);
+  const c = creds ?? defaultFlowCreds();
+  if (!creds) requireFlowCredentials();
+  if (!c.apiKey || !c.secretKey) throw new Error("Faltan las credenciales de Flow.");
+  const params: Record<string, string | number> = { ...input, apiKey: c.apiKey };
+  const signed = { ...params, s: await signature(params, c.secretKey) };
+  const url = new URL(`${c.baseUrl}/${endpoint.replace(/^\//, "")}`);
   const init: RequestInit = { method, headers: {} };
   if (method === "GET") {
     Object.entries(signed).forEach(([key, value]) => url.searchParams.set(key, String(value)));

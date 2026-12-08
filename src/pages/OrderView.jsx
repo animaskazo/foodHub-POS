@@ -223,15 +223,26 @@ const OrderView = () => {
           return;
         }
 
-        if (orderId && (status === 'success' || payment === 'klap')) {
+        if (orderId && (status === 'success' || payment === 'klap' || payment === 'flow')) {
           // If there's a pending order saved locally (payment completed), verify and create it now
           const pendingRaw = localStorage.getItem(`pending_order_${slug}`);
           if (pendingRaw && !submittedOrder?.order_number) {
             try {
-              const { cartItems: pendingCart, customerForm, scheduledAt, klapOrderId, orderId: storedOrderId } = JSON.parse(pendingRaw);
+              const { cartItems: pendingCart, customerForm, scheduledAt, klapOrderId, flowToken, orderId: storedOrderId } = JSON.parse(pendingRaw);
 
               // ── Verificar pago directamente con la API de Klap antes de confirmar la orden ──
-              if (klapOrderId) {
+              if (flowToken) {
+                const { data: flowVerify, error: flowVerifyErr } = await supabase.functions.invoke('flow-verify-payment', {
+                  body: { token: flowToken, orderId: storedOrderId }
+                });
+                if (flowVerifyErr || !flowVerify?.isApproved) {
+                  localStorage.removeItem(`pending_order_${slug}`);
+                  window.history.replaceState({}, '', storeRootUrl);
+                  setError('El pago en Flow no fue aprobado o fue cancelado.');
+                  setLoading(false);
+                  return;
+                }
+              } else if (klapOrderId) {
                 const { data: verifyRes, error: verifyErr } = await supabase.functions.invoke('klap-verify-payment', {
                   body: { klapOrderId, orderId: storedOrderId }
                 });
@@ -269,7 +280,7 @@ const OrderView = () => {
               if (order.payments?.[0]?.status === 'pending') {
                 const { error: payUpdateError } = await supabase
                   .from('payments')
-                  .update({ status: 'paid', reference_code: klapOrderId, method: 'online_gateway' })
+                  .update({ status: 'paid', reference_code: klapOrderId || flowToken, method: 'online_gateway', ...(flowToken ? { payment_details: { provider: 'flow' } } : {}) })
                   .eq('order_id', order.id);
                 if (!payUpdateError) order.payments[0].status = 'paid';
               }
@@ -724,6 +735,29 @@ const OrderView = () => {
         };
         localStorage.setItem(pendingKey, JSON.stringify(pendingData));
 
+        if (customerForm.onlineProvider === 'flow') {
+          const flowReturnUrl = `${storeRootUrl}?orderId=${order.id}&payment=flow`;
+          const { data: flowData, error: flowError } = await supabase.functions.invoke('flow-create-payment', {
+            body: { orderId: order.id, email: customerForm.email, returnUrl: flowReturnUrl }
+          });
+          if (flowError || !flowData?.redirect_url) {
+            localStorage.removeItem(pendingKey);
+            let functionMessage = null;
+            if (flowError) {
+              try {
+                const body = await flowError.context?.json?.();
+                functionMessage = body?.error || null;
+              } catch {
+                // La respuesta no trae JSON: usamos el mensaje genérico.
+              }
+            }
+            throw new Error(functionMessage || flowData?.error || flowError?.message || 'Flow no retornó una URL de pago válida');
+          }
+          localStorage.setItem(pendingKey, JSON.stringify({ ...pendingData, flowToken: flowData.token || null }));
+          window.location.href = flowData.redirect_url;
+          return;
+        }
+
         const returnUrl = `${storeRootUrl}?orderId=${order.id}&payment=klap`;
 
         const { data, error } = await supabase.functions.invoke('klap-create-payment', {
@@ -1079,6 +1113,7 @@ const OrderView = () => {
             isSubmitting={isSubmitting}
             totalAmount={totalAmount}
             acceptsOnlinePayments={org?.accepts_online_payments !== false && !(qrTable && hasAccount)}
+            acceptsFlowPayments={org?.flow_payments_enabled === true && !(qrTable && hasAccount)}
             acceptsLocalPayments={org?.accepts_local_payments !== false}
             organizationId={org?.id}
             isOpen={isOpen}
