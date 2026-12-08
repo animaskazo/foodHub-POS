@@ -131,11 +131,11 @@ export default function EmailSettingsSection({ organizationId, canEdit }) {
           <p className="text-xs text-gray-500">Elige qué correos llegan según cómo se entrega cada venta: app, POS web, tienda online y WhatsApp.</p>
         </div>
 
-        <div className="divide-y divide-gray-100 rounded-2xl border border-gray-200 bg-white">
-          {EMAIL_ROWS.map((row) => {
+        <div className="rounded-2xl border border-gray-200 bg-white">
+          {EMAIL_ROWS.map((row, index) => {
             const channels = settings[row.key] || [];
             return (
-              <div key={row.key} className="space-y-4 px-5 py-4">
+              <div key={row.key} className={`px-5 py-4 ${index > 0 ? 'border-t border-gray-100' : ''}`}>
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <p className="text-sm font-semibold text-gray-900">{row.title}</p>
@@ -146,11 +146,11 @@ export default function EmailSettingsSection({ organizationId, canEdit }) {
                   </span>
                 </div>
 
-                <div className="divide-y divide-gray-100 rounded-xl border border-gray-100">
+                <div className="mt-3 divide-y divide-gray-100">
                   {EMAIL_CHANNELS.map((channel) => {
                     const key = `${row.key}:${channel.key}`;
                     return (
-                      <div key={channel.key} className="flex items-center justify-between gap-4 px-4 py-3">
+                      <div key={channel.key} className="flex items-center justify-between gap-4 py-3">
                         <div>
                           <p className="text-sm font-medium text-gray-900">{channel.label}</p>
                           <p className="text-xs text-gray-500">{channel.description}</p>
@@ -170,7 +170,7 @@ export default function EmailSettingsSection({ organizationId, canEdit }) {
                 </div>
 
                 {row.key === 'sale_notification_channels' && (
-                  <div className="space-y-2 pt-1">
+                  <div className="mt-3 space-y-2 border-t border-gray-100 pt-4">
                     <label htmlFor="sale-notification-to" className="block text-sm font-medium text-gray-900">Enviar a</label>
                     <div className="flex items-center gap-2">
                       <input
