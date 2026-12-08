@@ -878,7 +878,7 @@ const SettingsView = () => {
                   <div className="space-y-4">
                     <SettingsOptionRow
                       className="rounded-2xl border border-gray-200 bg-gray-50 p-4"
-                      title="Habilitar Pago en Caja"
+                      title="Pago en caja"
                       description="Permite que tus clientes paguen con efectivo o tarjeta al retirar o recibir su pedido."
                       control={(labelProps) => <Switch {...labelProps} checked={formData.accepts_local_payments !== false} onCheckedChange={(checked) => setFormData({...formData, accepts_local_payments: checked})} />}
                     />
@@ -958,7 +958,7 @@ const SettingsView = () => {
                     className="w-full sm:w-auto shrink-0"
                   >
                     {saving ? <ButtonSpinner size="sm" /> : <Save className="h-4 w-4" />}
-                    Guardar Cambios
+                    Guardar cambios
                   </Button>
                 </div>
 
@@ -1050,7 +1050,7 @@ const SettingsView = () => {
                         disabled={saving}
                       >
                         {saving ? <ButtonSpinner size="sm" /> : <Save className="h-4 w-4" />}
-                        Guardar Horarios
+                        Guardar horarios
                       </Button>
                     </div>
                   </>
@@ -1115,7 +1115,7 @@ const SettingsView = () => {
                         disabled={saving}
                       >
                         {saving ? <ButtonSpinner size="sm" /> : <Save className="h-4 w-4" />}
-                        Guardar Horarios de Retiro
+                        Guardar horarios de retiro
                       </Button>
                     </div>
                   </>
@@ -1545,7 +1545,7 @@ const SettingsView = () => {
 
                 <div className="flex justify-end">
                   <Button onClick={handleSaveGeneral} loading={saving} loadingText="Guardando...">
-                    Guardar pasarelas
+                    Guardar cambios
                   </Button>
                 </div>
 
