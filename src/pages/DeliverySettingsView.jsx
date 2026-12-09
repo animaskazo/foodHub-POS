@@ -7,9 +7,10 @@ import {
   updateOrganizationDetails
 } from '../services/organizationService';
 import { getAccessToken, createQuote, createDelivery, getDelivery, cancelDelivery, checkMode, TEST_LOCATIONS } from '../services/uberDirectService';
-import { Save, Truck, Globe, CheckCircle2, XCircle, ExternalLink, Trash2, Plus, MousePointer2 } from 'lucide-react';
-import { FullScreenSpinner, ButtonSpinner } from '@/components/ui/Spinner';
-import PageHeader from '../components/ui/PageHeader';
+import { Truck, Globe, CheckCircle2, XCircle, ExternalLink, Trash2, Plus, MousePointer2 } from 'lucide-react';
+import { ButtonSpinner } from '@/components/ui/Spinner';
+import { SettingsPage, SettingsSaveBar, SettingsLoading } from '@/components/settings/SettingsPrimitives';
+import { saveInstantly } from '@/components/settings/settingsSave';
 import DeliveryMap from '../components/admin/DeliveryMap';
 import Modal from '../components/ui/Modal';
 import { geocodeAddress } from '../utils/geo';
@@ -18,17 +19,26 @@ import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 
 const MODES = [
-  { value: 'own', label: 'Delivery Propio', icon: Truck, desc: 'Tus propios repartidores gestionan las entregas.' },
+  { value: 'own', label: 'Delivery propio', icon: Truck, desc: 'Tus propios repartidores gestionan las entregas.' },
   { value: 'uber_direct', label: 'Uber Direct', icon: Globe, desc: 'Usa la red de repartidores de Uber para las entregas.' },
 ];
 
+const SNAPSHOT_KEYS = ['store_lat', 'store_lng', 'delivery_polygon', 'delivery_fee', 'delivery_min_order', 'uber_client_id', 'uber_client_secret', 'uber_customer_id'];
+
+const buildSnapshot = (data, zones, info) => ({
+  data: Object.fromEntries(SNAPSHOT_KEYS.map((key) => [key, data[key]])),
+  zones,
+  info,
+});
+
 const DeliverySettingsView = () => {
-  useDocumentTitle('Configuración de Delivery');
+  useDocumentTitle('Delivery');
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [orgId, setOrgId] = useState(null);
-  const [hasChanges, setHasChanges] = useState(false);
+  // Borrador: lo que se guarda con la barra «Guardar cambios». Los switches se guardan al instante.
+  const [savedSnapshot, setSavedSnapshot] = useState(null);
 
   const [generalAddress, setGeneralAddress] = useState('');
 
@@ -147,7 +157,16 @@ const DeliverySettingsView = () => {
         }
         setDeliveryZones(loadedZones);
 
-        setHasChanges(didAutoCenter);
+        setSavedSnapshot(buildSnapshot({
+          store_lat: didAutoCenter ? (orgData.store_lat || null) : initialLat,
+          store_lng: didAutoCenter ? (orgData.store_lng || null) : initialLng,
+          delivery_polygon: orgData.delivery_polygon || [],
+          delivery_fee: orgData.delivery_fee || 0,
+          delivery_min_order: orgData.delivery_min_order || 0,
+          uber_client_id: orgData.uber_client_id || '',
+          uber_client_secret: orgData.uber_client_secret || '',
+          uber_customer_id: orgData.uber_customer_id || '',
+        }, loadedZones, rawSettings.delivery_info || ''));
       }
     } catch (error) {
       console.error('Error loading settings:', error);
@@ -204,8 +223,8 @@ const DeliverySettingsView = () => {
         }
       }
 
-      toast.success('Configuración de delivery guardada exitosamente.');
-      setHasChanges(false);
+      toast.success('Cambios guardados');
+      setSavedSnapshot(currentSnapshot);
       setTestResult(null);
     } catch (error) {
       console.error('Error al guardar:', error);
@@ -339,56 +358,71 @@ const DeliverySettingsView = () => {
 
   const toggleMode = (mode, enabled) => {
     if (mode === 'uber_direct' && lockedUber && enabled) return;
+    const previous = deliveryData;
     const next = enabled
       ? [...new Set([...activeModes, mode])]
       : activeModes.filter(m => m !== mode);
-    setDeliveryData({
-      ...deliveryData,
-      delivery_modes: next,
-      delivery_mode: next[0] || deliveryData.delivery_mode || 'own',
-    });
-    setHasChanges(true);
+    const patch = { delivery_modes: next, delivery_mode: next[0] || deliveryData.delivery_mode || 'own' };
+    setDeliveryData((prev) => ({ ...prev, ...patch }));
     if (mode === 'uber_direct' && !enabled) setTestResult(null);
+    saveInstantly(async () => {
+      try {
+        await updateOrganizationDetails(orgId, { ...patch, delivery_enabled: next.length > 0 });
+      } catch (error) {
+        // Fallback pre-migración 058: la columna delivery_modes aún no existe.
+        if (!/delivery_modes/i.test(error?.message || '')) throw error;
+        await updateOrganizationDetails(orgId, { delivery_mode: patch.delivery_mode, delivery_enabled: next.length > 0 });
+      }
+    }, {
+      successMessage: `${mode === 'own' ? 'Delivery propio' : 'Uber Direct'} ${enabled ? 'activado' : 'desactivado'}`,
+      onError: () => setDeliveryData(previous),
+    });
+  };
+
+  // Switch de zona: se guarda al instante sobre las zonas ya guardadas (no publica ediciones pendientes).
+  const toggleZoneActive = (zoneId, checked) => {
+    setDeliveryZones((zones) => zones.map(z => z.id === zoneId ? { ...z, is_active: checked } : z));
+    const isSaved = savedSnapshot?.zones.some(z => z.id === zoneId);
+    if (!isSaved) return;
+    const savedZones = savedSnapshot.zones.map(z => z.id === zoneId ? { ...z, is_active: checked } : z);
+    saveInstantly(async () => {
+      const settings = { ...(deliveryData.raw_settings || {}), delivery_zones: savedZones, delivery_info: savedSnapshot.info };
+      try {
+        await updateOrganizationDetails(orgId, { delivery_zones: savedZones, settings });
+      } catch {
+        await updateOrganizationDetails(orgId, { settings });
+      }
+      setSavedSnapshot((prev) => ({ ...prev, zones: savedZones }));
+    }, {
+      successMessage: checked ? 'Zona activada' : 'Zona desactivada',
+      onError: () => setDeliveryZones((zones) => zones.map(z => z.id === zoneId ? { ...z, is_active: !checked } : z)),
+    });
+  };
+
+  const currentSnapshot = buildSnapshot(deliveryData, deliveryZones, deliveryInfo);
+  const dirty = !!savedSnapshot && JSON.stringify(currentSnapshot) !== JSON.stringify(savedSnapshot);
+
+  const handleDiscard = () => {
+    if (!savedSnapshot) return;
+    setDeliveryData((prev) => ({ ...prev, ...savedSnapshot.data }));
+    setDeliveryZones(savedSnapshot.zones);
+    setDeliveryInfo(savedSnapshot.info);
+    setDrawingZoneId(null);
   };
 
   if (loading) {
     return (
-      <div className="flex-1 flex items-center justify-center">
-        <FullScreenSpinner size="lg" />
-      </div>
+      <SettingsLoading />
     );
   }
 
   return (
-    <div className="min-h-full bg-gray-50 p-6 md:p-8">
-      <div className="max-w-7xl mx-auto space-y-6">
-        <div className="flex items-start justify-between gap-4">
-          <PageHeader
-            title="Configuración de Delivery"
-            subtitle="Navega entre Delivery Propio y Uber Direct y activa cada método por separado"
-          />
-          <div className="flex items-center gap-4 shrink-0 pt-1">
-            {hasChanges && (
-              <span className="text-xs text-amber-600 font-bold animate-pulse select-none">
-                Tienes cambios sin guardar
-              </span>
-            )}
-            <Button
-              size="sm"
-              onClick={handleSaveDelivery}
-              disabled={saving || !hasChanges}
-            >
-              {saving ? <ButtonSpinner size="sm" /> : <Save className="h-4 w-4" />}
-              Guardar cambios
-            </Button>
-          </div>
-        </div>
+    <SettingsPage
+      title="Delivery"
+      description="Activa Delivery propio o Uber Direct. El cliente elige el método en el checkout."
+    >
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 md:p-8 space-y-6">
 
-        <div className="bg-white rounded-2xl border border-gray-100 p-6 md:p-8 space-y-6">
-
-              <p className="text-xs text-gray-500 -mt-3">
-                Navega entre cada método y actívalo por separado: el cliente elegirá en el checkout.
-              </p>
               <div className="grid grid-cols-2 gap-1 p-1 bg-gray-100 rounded-full" role="tablist" aria-label="Método de delivery">
                 {MODES.map((mode) => {
                   const Icon = mode.icon;
@@ -415,14 +449,14 @@ const DeliverySettingsView = () => {
                     >
                       <Icon className="h-4 w-4 shrink-0" />
                       <span className="truncate">{mode.label}</span>
-                      <span className={`flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0 ${
+                      <span className={`flex items-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded-full shrink-0 ${
                         locked
                           ? 'bg-gray-200 text-gray-500'
                           : enabled
-                            ? 'bg-green-100 text-green-700'
+                            ? 'bg-emerald-50 text-emerald-700'
                             : 'bg-gray-200 text-gray-500'
                       }`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${locked ? 'bg-gray-400' : enabled ? 'bg-green-500' : 'bg-gray-400'}`} />
+                        <span className={`w-1.5 h-1.5 rounded-full ${locked ? 'bg-gray-400' : enabled ? 'bg-emerald-500' : 'bg-gray-400'}`} />
                         {locked ? 'Bloqueado' : enabled ? 'Activado' : 'Apagado'}
                       </span>
                     </button>
@@ -433,8 +467,8 @@ const DeliverySettingsView = () => {
                           {activeTab === 'own' && (
                 <div className="pt-4 border-t border-gray-100">
 <SettingsOptionRow
-  className="p-4 bg-gray-50 border border-gray-200 rounded-2xl mb-6"
-  title={<>Delivery Propio <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${isOwnActive ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-500'}`}>
+  className="pb-6 mb-6 border-b border-gray-100"
+  title={<>Delivery propio <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${isOwnActive ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-200 text-gray-500'}`}>
                           {isOwnActive ? 'Activado' : 'Desactivado'}
                         </span></>}
   description="Tus propios repartidores gestionan las entregas. Apágalo para ofrecer solo Uber Direct o retiro."
@@ -451,25 +485,26 @@ const DeliverySettingsView = () => {
                   {/* Información que verán los clientes en checkout */}
                   <div className="space-y-2 mb-6">
                     <div>
-                      <h4 className="text-base font-bold text-gray-900">Información del despacho</h4>
+                      <h3 className="text-sm font-semibold text-gray-900">Información del despacho</h3>
                       <p className="text-xs text-gray-500 mt-0.5">Este mensaje lo verán todos tus clientes al seleccionar Delivery.</p>
                     </div>
                     <textarea
                       rows={3}
                       value={deliveryInfo}
-                      onChange={(e) => { setDeliveryInfo(e.target.value); setHasChanges(true); }}
+                      onChange={(e) => { setDeliveryInfo(e.target.value); }}
                       placeholder="Ej: Tu pedido llega en 30-45 minutos. Recíbelo en portería."
-                      className="w-full px-4 py-3 bg-white border border-gray-200 rounded-2xl text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-black transition-colors resize-none"
+                      aria-label="Información del despacho"
+                      className="w-full resize-y rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-black"
                     />
                   </div>
 
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                  <div className="grid grid-cols-1 gap-6">
                     
                     {/* Columna Izquierda: Listado de Zonas y Controles (col-span-5) */}
-                    <div className="lg:col-span-5 space-y-4">
+                    <div className="space-y-4">
                       <div className="flex items-center justify-between gap-3 pb-3 border-b border-gray-100">
                         <div>
-                          <h4 className="text-base font-bold text-gray-900">Zonas de Delivery</h4>
+                          <h3 className="text-sm font-semibold text-gray-900">Zonas de delivery</h3>
                           <p className="text-xs text-gray-500 mt-0.5">
                             Configura tus tarifas por radio (km) o trazado.
                           </p>
@@ -495,7 +530,7 @@ const DeliverySettingsView = () => {
                           className="shrink-0"
                         >
                           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                          Nueva Zona
+                          Nueva zona
                         </Button>
                       </div>
 
@@ -503,42 +538,32 @@ const DeliverySettingsView = () => {
                       {deliveryZones.length === 0 ? (
                         <div className="p-6 text-center bg-gray-50 rounded-2xl border border-dashed border-gray-200">
                           <p className="text-sm font-semibold text-gray-600">Sin zonas de envío creadas.</p>
-                          <p className="text-xs text-gray-400 mt-1">Presiona "+ Nueva Zona" para agregar tu primer sector de reparto.</p>
+                          <p className="text-xs text-gray-400 mt-1">Usa «Nueva zona» para agregar tu primer sector de reparto.</p>
                         </div>
                       ) : (
-                        <div className="space-y-3">
+                        <div className="divide-y divide-gray-100">
                           {deliveryZones.map((zone) => (
                             <div
                               key={zone.id}
-                              className={`p-4 rounded-2xl border transition-all flex flex-col justify-between ${
-                                zone.is_active ? 'bg-white border-gray-200' : 'bg-gray-50 border-gray-200 opacity-60'
-                              }`}
+                              className={`flex flex-wrap items-center justify-between gap-3 py-4 ${zone.is_active ? '' : 'opacity-60'}`}
                             >
-                              <div>
-                                <div className="flex items-center justify-between mb-2">
-                                  <div className="flex items-center gap-2">
-                                    <span
-                                      className="w-3.5 h-3.5 rounded-full shrink-0 border border-black/10"
-                                      style={{ backgroundColor: zone.color || '#3b82f6' }}
-                                    />
-                                    <h5 className="font-extrabold text-sm text-gray-900">{zone.name}</h5>
-                                  </div>
-                                  <Switch
-                                    checked={zone.is_active !== false}
-                                    onCheckedChange={(checked) => {
-                                      setDeliveryZones(deliveryZones.map(z => z.id === zone.id ? { ...z, is_active: checked } : z));
-                                      setHasChanges(true);
-                                    }}
-                                  />
-                                </div>
-
-                                <div className="mt-3">
-                                  <p className="text-[11px] font-bold text-gray-400 uppercase">Envío</p>
-                                  <p className="text-lg font-extrabold text-gray-900">${Number(zone.fee || 0).toLocaleString('es-CL')}</p>
+                              <div className="flex min-w-0 items-center gap-3">
+                                <span
+                                  className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/10"
+                                  style={{ backgroundColor: zone.color || '#3b82f6' }}
+                                />
+                                <div className="min-w-0">
+                                  <p className="truncate text-sm font-semibold text-gray-900">{zone.name}</p>
+                                  <p className="text-xs text-gray-500">Envío ${Number(zone.fee || 0).toLocaleString('es-CL')}</p>
                                 </div>
                               </div>
 
-                              <div className="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-gray-100">
+                              <div className="flex shrink-0 items-center gap-2">
+                                <Switch
+                                  aria-label={`Zona ${zone.name} activa`}
+                                  checked={zone.is_active !== false}
+                                  onCheckedChange={(checked) => toggleZoneActive(zone.id, checked)}
+                                />
                                 <Button
                                   type="button"
                                   variant="ghost"
@@ -546,13 +571,13 @@ const DeliverySettingsView = () => {
                                   onClick={() => {
                                     if (drawingZoneId === zone.id) setDrawingZoneId(null);
                                     setDeliveryZones(deliveryZones.filter(z => z.id !== zone.id));
-                                    setHasChanges(true);
                                   }}
                                 >
                                   Eliminar
                                 </Button>
                                 <Button
                                   type="button"
+                                  variant="outline"
                                   size="sm"
                                   onClick={() => {
                                     setEditingZone({ ...zone });
@@ -569,9 +594,9 @@ const DeliverySettingsView = () => {
                     </div>
 
                     {/* Columna Derecha: Mapa Interactivo (col-span-7) */}
-                    <div id="delivery-map-section" className="lg:col-span-7 space-y-3 sticky top-6">
+                    <div id="delivery-map-section" className="space-y-3 border-t border-gray-100 pt-6">
                       <div>
-                        <h4 className="text-base font-bold text-gray-900">Mapa de Cobertura</h4>
+                        <h3 className="text-sm font-semibold text-gray-900">Mapa de cobertura</h3>
                         <p className="text-xs text-gray-500 mt-0.5">
                           Visualización interactiva de las zonas y trazado de polígonos.
                         </p>
@@ -585,7 +610,7 @@ const DeliverySettingsView = () => {
                           <div className="p-3.5 bg-amber-400 text-black rounded-2xl border border-amber-300 flex flex-wrap items-center justify-between gap-3 animate-in fade-in">
                             <div className="flex items-center gap-2 font-black text-sm">
                               <span className="w-3.5 h-3.5 rounded-full border border-black/30 shrink-0" style={{ backgroundColor: activeZone.color || '#3b82f6' }} />
-                              <span>Modo Dibujo: "{activeZone.name}" ({activeZone.polygon?.length || 0} ptos)</span>
+                              <span>Modo dibujo: "{activeZone.name}" ({activeZone.polygon?.length || 0} ptos)</span>
                             </div>
                             <div className="flex items-center gap-2">
                               <Button
@@ -594,7 +619,6 @@ const DeliverySettingsView = () => {
                                 size="sm"
                                 onClick={() => {
                                   setDeliveryZones(deliveryZones.map(z => z.id === drawingZoneId ? { ...z, polygon: [] } : z));
-                                  setHasChanges(true);
                                 }}
                               >
                                 <Trash2  aria-hidden="true" />
@@ -624,15 +648,12 @@ const DeliverySettingsView = () => {
                         isDrawingMode={!!drawingZoneId}
                         onLocationChange={(lat, lng) => {
                           setDeliveryData({ ...deliveryData, store_lat: lat, store_lng: lng });
-                          setHasChanges(true);
                         }}
                         onPolygonChange={(polygon) => {
                           if (drawingZoneId) {
                             setDeliveryZones(deliveryZones.map(z => z.id === drawingZoneId ? { ...z, polygon } : z));
-                            setHasChanges(true);
                           } else if (editingZone && editingZone.type === 'polygon') {
                             setEditingZone({ ...editingZone, polygon });
-                            setHasChanges(true);
                           }
                         }}
                       />
@@ -647,7 +668,7 @@ const DeliverySettingsView = () => {
                     setShowZoneModal(false);
                     setEditingZone(null);
                   }}
-                  title={editingZone?.id?.startsWith('zone-') ? 'Nueva Zona de Delivery' : 'Editar Zona de Delivery'}
+                  title={editingZone?.id?.startsWith('zone-') ? 'Nueva zona de delivery' : 'Editar zona de delivery'}
                   maxWidth="max-w-lg"
                   footer={
                     <div className="px-6 py-4 flex items-center justify-end gap-2">
@@ -676,12 +697,11 @@ const DeliverySettingsView = () => {
                           } else {
                             setDeliveryZones([...deliveryZones, editingZone]);
                           }
-                          setHasChanges(true);
                           setShowZoneModal(false);
                           setEditingZone(null);
                         }}
                       >
-                        Guardar Zona
+                        Aplicar zona
                       </Button>
                     </div>
                   }
@@ -689,43 +709,43 @@ const DeliverySettingsView = () => {
                   {editingZone && (
                   <div className="p-6 space-y-5">
                         <div>
-                          <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Nombre de la Zona</label>
+                          <label className="mb-2 block text-sm font-medium text-gray-900">Nombre de la zona</label>
                           <input
                             type="text"
                             value={editingZone.name}
                             onChange={(e) => setEditingZone({ ...editingZone, name: e.target.value })}
-                            className="w-full h-11 px-4 rounded-full border border-gray-200 font-semibold text-sm outline-none focus:border-black focus:ring-1 focus:ring-black"
+                            className="h-11 w-full rounded-xl border border-gray-300 bg-white px-4 text-sm outline-none focus:ring-2 focus:ring-black"
                             placeholder="Ej: Zona 1 - Centro / Cercana"
                           />
                         </div>
 
                         <div className="grid grid-cols-2 gap-3">
                           <div>
-                            <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Costo Envío ($)</label>
+                            <label className="mb-2 block text-sm font-medium text-gray-900">Costo de envío ($)</label>
                             <input
                               type="number"
                               min="0"
                               value={editingZone.fee}
                               onChange={(e) => setEditingZone({ ...editingZone, fee: Number(e.target.value) })}
-                              className="w-full h-11 px-4 rounded-full border border-gray-200 font-semibold text-sm outline-none focus:border-black focus:ring-1 focus:ring-black"
+                              className="h-11 w-full rounded-xl border border-gray-300 bg-white px-4 text-sm outline-none focus:ring-2 focus:ring-black"
                               placeholder="Ej: 1500"
                             />
                           </div>
                           <div>
-                            <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Monto Mínimo ($)</label>
+                            <label className="mb-2 block text-sm font-medium text-gray-900">Monto mínimo ($)</label>
                             <input
                               type="number"
                               min="0"
                               value={editingZone.min_order}
                               onChange={(e) => setEditingZone({ ...editingZone, min_order: Number(e.target.value) })}
-                              className="w-full h-11 px-4 rounded-full border border-gray-200 font-semibold text-sm outline-none focus:border-black focus:ring-1 focus:ring-black"
+                              className="h-11 w-full rounded-xl border border-gray-300 bg-white px-4 text-sm outline-none focus:ring-2 focus:ring-black"
                               placeholder="Ej: 5000"
                             />
                           </div>
                         </div>
 
                         <div>
-                          <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Tipo de Cobertura</label>
+                          <label className="mb-2 block text-sm font-medium text-gray-900">Tipo de cobertura</label>
                           <div className="grid grid-cols-2 gap-1 p-1 bg-gray-100 rounded-full">
                             <button
                               type="button"
@@ -750,14 +770,14 @@ const DeliverySettingsView = () => {
 
                         {editingZone.type === 'radius' && (
                           <div>
-                            <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Distancia Máxima (Kilómetros)</label>
+                            <label className="mb-2 block text-sm font-medium text-gray-900">Distancia máxima (km)</label>
                             <input
                               type="number"
                               step="0.5"
                               min="0.5"
                               value={editingZone.radius_km}
                               onChange={(e) => setEditingZone({ ...editingZone, radius_km: Number(e.target.value) })}
-                              className="w-full h-11 px-4 rounded-full border border-gray-200 font-semibold text-sm outline-none focus:border-black focus:ring-1 focus:ring-black"
+                              className="h-11 w-full rounded-xl border border-gray-300 bg-white px-4 text-sm outline-none focus:ring-2 focus:ring-black"
                               placeholder="Ej: 3.5"
                             />
                             <span className="text-[11px] text-gray-400 mt-1 block">Aplica a cualquier dirección dentro de este radio desde tu local.</span>
@@ -793,7 +813,7 @@ const DeliverySettingsView = () => {
                         )}
 
                         <div>
-                          <label className="block text-xs font-bold text-gray-700 uppercase mb-1.5">Color Identificador</label>
+                          <label className="mb-2 block text-sm font-medium text-gray-900">Color identificador</label>
                           <div className="flex items-center gap-2">
                             {['#10B981', '#3B82F6', '#F59E0B', '#8B5CF6', '#EC4899', '#EF4444', '#6366F1'].map((c) => (
                               <button
@@ -821,8 +841,8 @@ const DeliverySettingsView = () => {
               {activeTab === 'uber_direct' && (
                 <div className="space-y-5 pt-4 border-t border-gray-100">
                   <SettingsOptionRow
-                    className="p-4 bg-gray-50 border border-gray-200 rounded-2xl"
-                    title={<>Uber Direct <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${lockedUber ? 'bg-gray-200 text-gray-500' : isUberActive ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-500'}`}>
+                    className="pb-4 border-b border-gray-100"
+                    title={<>Uber Direct <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${lockedUber ? 'bg-gray-200 text-gray-500' : isUberActive ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-200 text-gray-500'}`}>
                                             {lockedUber ? 'Bloqueado' : isUberActive ? 'Activado' : 'Desactivado'}
                                           </span></>}
                     description={<>{lockedUber
@@ -851,7 +871,7 @@ const DeliverySettingsView = () => {
                   ) : (
                   <div className="space-y-5">
                   <div>
-                    <h4 className="text-sm font-semibold text-gray-800 mb-1">Credenciales de Uber Direct</h4>
+                    <h3 className="text-sm font-semibold text-gray-900 mb-1">Credenciales de Uber Direct</h3>
                     <p className="text-xs text-gray-500 mb-4">
                       Ingresa las credenciales de tu aplicación Uber Direct desde el{' '}
                       <a href="https://direct.uber.com" target="_blank" rel="noopener noreferrer"
@@ -860,14 +880,13 @@ const DeliverySettingsView = () => {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Client ID</label>
+                    <label className="mb-2 block text-sm font-medium text-gray-900">Client ID</label>
                     <div className="form-field flex items-center px-4">
                       <input
                         type="text"
                         value={deliveryData.uber_client_id}
                         onChange={(e) => {
                           setDeliveryData({ ...deliveryData, uber_client_id: e.target.value });
-                          setHasChanges(true);
                         }}
                         className="flex-1 h-12 bg-transparent outline-none text-[15px] font-mono"
                         placeholder="Tu Client ID de Uber"
@@ -876,14 +895,13 @@ const DeliverySettingsView = () => {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Client Secret</label>
+                    <label className="mb-2 block text-sm font-medium text-gray-900">Client Secret</label>
                     <div className="form-field flex items-center px-4">
                       <input
                         type="password"
                         value={deliveryData.uber_client_secret}
                         onChange={(e) => {
                           setDeliveryData({ ...deliveryData, uber_client_secret: e.target.value });
-                          setHasChanges(true);
                         }}
                         className="flex-1 h-12 bg-transparent outline-none text-[15px] font-mono"
                         placeholder="Tu Client Secret de Uber"
@@ -892,14 +910,13 @@ const DeliverySettingsView = () => {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Customer ID</label>
+                    <label className="mb-2 block text-sm font-medium text-gray-900">Customer ID</label>
                     <div className="form-field flex items-center px-4">
                       <input
                         type="text"
                         value={deliveryData.uber_customer_id}
                         onChange={(e) => {
                           setDeliveryData({ ...deliveryData, uber_customer_id: e.target.value });
-                          setHasChanges(true);
                         }}
                         className="flex-1 h-12 bg-transparent outline-none text-[15px] font-mono"
                         placeholder="Tu Customer ID de Uber"
@@ -914,7 +931,7 @@ const DeliverySettingsView = () => {
                       disabled={testing || !deliveryData.uber_client_id || !deliveryData.uber_client_secret || !deliveryData.uber_customer_id}
                     >
                       {testing ? <ButtonSpinner size="sm" /> : <Globe className="h-4 w-4" />}
-                      {testing ? 'Probando...' : 'Probar Conexión'}
+                      {testing ? 'Probando…' : 'Probar conexión'}
                     </Button>
 
                     {testResult && (
@@ -997,7 +1014,7 @@ const DeliverySettingsView = () => {
                   {testResult?.success && modeInfo && !modeInfo.live_mode && (
                     <div className="pt-4 border-t border-gray-100 space-y-4">
                       <div>
-                        <h4 className="text-sm font-semibold text-gray-800">Probar Delivery Completo</h4>
+                        <h3 className="text-sm font-semibold text-gray-900">Probar delivery completo</h3>
                         <p className="text-xs text-gray-500">Crea un delivery de prueba con datos fijos de Nueva York y cancélalo.</p>
                       </div>
 
@@ -1022,7 +1039,7 @@ const DeliverySettingsView = () => {
                           <div className={`px-3 py-2 rounded-lg text-xs font-bold text-center mb-2 ${
                             deliveryResult.delivery.live_mode
                               ? 'bg-red-100 text-red-700 border border-red-300'
-                              : 'bg-green-100 text-green-700 border border-green-300'
+                              : 'bg-emerald-50 text-emerald-700 border border-green-300'
                           }`}>
                             {deliveryResult.delivery.live_mode ? 'MODO PRODUCCIÓN — Cargo real' : 'MODO SANDBOX — Solo prueba'}
                           </div>
@@ -1075,7 +1092,7 @@ const DeliverySettingsView = () => {
                               disabled={checkingStatus}
                             >
                               {checkingStatus ? <ButtonSpinner size="sm" /> : null}
-                              Ver Estado
+                              Ver estado
                             </Button>
                             <Button
                               variant="destructive"
@@ -1084,7 +1101,7 @@ const DeliverySettingsView = () => {
                               disabled={cancelling || deliveryResult.delivery.status === 'canceled'}
                             >
                               {cancelling ? <ButtonSpinner size="sm" /> : null}
-                              Cancelar Delivery
+                              Cancelar delivery
                             </Button>
                           </div>
                         </div>
@@ -1096,10 +1113,10 @@ const DeliverySettingsView = () => {
                 </div>
               )}
 
-          <div className="pt-6 border-t border-gray-100"></div>
         </div>
-      </div>
-    </div>
+
+      <SettingsSaveBar dirty={dirty} saving={saving} onSave={handleSaveDelivery} onDiscard={handleDiscard} />
+    </SettingsPage>
   );
 };
 

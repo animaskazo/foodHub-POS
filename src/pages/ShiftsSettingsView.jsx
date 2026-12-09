@@ -1,193 +1,101 @@
-import { SettingsOptionRow } from '@/components/ui/SettingsOptionRow';
 import React, { useState, useEffect } from 'react';
+import { toast } from 'sonner';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useAuth } from '../components/AuthContext';
-import { supabase } from '../lib/supabase';
-import { toast } from 'sonner';
-import { Save, Loader2, Lock, DollarSign, Printer } from 'lucide-react';
-import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import PageHeader from '../components/ui/PageHeader';
+import { getShiftSettings, updateShiftSettings } from '../services/shiftService';
+import { SettingsOptionRow } from '@/components/ui/SettingsOptionRow';
+import { Switch } from '@/components/ui/switch';
+import { SettingsPage, SettingsCard, SettingsBlock, SettingsLoading } from '@/components/settings/SettingsPrimitives';
+import { saveInstantly } from '@/components/settings/settingsSave';
+
+const DEFAULTS = {
+  shifts_enabled: false,
+  block_pos_when_closed: true,
+  require_starting_cash: true,
+  require_ending_cash: true,
+  auto_print_z_report: false,
+};
+
+const GROUPS = [
+  { title: 'Comportamiento del POS', rows: [
+    { key: 'block_pos_when_closed', title: 'Bloquear POS si la caja está cerrada',
+      description: 'Impide registrar ventas si no hay un turno de caja abierto.' },
+  ] },
+  { title: 'Control de efectivo', rows: [
+    { key: 'require_starting_cash', title: 'Exigir efectivo inicial',
+      description: 'El cajero registra con cuánto efectivo (sencillo) abre el día.' },
+    { key: 'require_ending_cash', title: 'Exigir efectivo final',
+      description: 'El cajero registra cuánto efectivo hay en caja antes de cerrarla.' },
+  ] },
+  { title: 'Impresión', rows: [
+    { key: 'auto_print_z_report', title: 'Imprimir reporte Z al cerrar',
+      description: 'Imprime automáticamente un resumen de las ventas del día al cerrar la caja.' },
+  ] },
+];
 
 const ShiftsSettingsView = () => {
-  useDocumentTitle('Ajustes de Caja y Turnos');
+  useDocumentTitle('Caja y turnos');
   const { organization } = useAuth();
-  
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [settings, setSettings] = useState({
-    shifts_enabled: false,
-    block_pos_when_closed: true,
-    require_starting_cash: true,
-    require_ending_cash: true,
-    auto_print_z_report: false,
-  });
+  const [settings, setSettings] = useState(DEFAULTS);
 
   useEffect(() => {
-    if (organization?.id) {
-      loadSettings();
-    }
+    if (!organization?.id) return;
+    let cancelled = false;
+    getShiftSettings(organization.id).then((data) => {
+      if (cancelled) return;
+      if (data === null) toast.error('No se pudo cargar la configuración de caja');
+      setSettings({ ...DEFAULTS, ...(data || {}) });
+      setLoading(false);
+    });
+    return () => { cancelled = true; };
   }, [organization?.id]);
 
-  const loadSettings = async () => {
-    try {
-      setLoading(true);
-      const { data, error } = await supabase
-        .from('organizations')
-        .select('settings')
-        .eq('id', organization.id)
-        .single();
-        
-      if (error) throw error;
-      
-      if (data?.settings) {
-        setSettings({
-          ...settings,
-          ...data.settings
-        });
-      }
-    } catch (error) {
-      console.error('Error cargando ajustes:', error);
-      toast.error('Error al cargar la configuración de caja');
-    } finally {
-      setLoading(false);
-    }
+  // Cada switch se guarda al instante; si falla, vuelve a su valor anterior.
+  const toggle = (key, value) => {
+    const previous = settings[key];
+    setSettings((prev) => ({ ...prev, [key]: value }));
+    saveInstantly(() => updateShiftSettings(organization.id, { [key]: value }), {
+      onError: () => setSettings((prev) => ({ ...prev, [key]: previous })),
+    });
   };
 
-  const handleSave = async () => {
-    try {
-      setSaving(true);
-      
-      // Update organization settings jsonb
-      const { data: orgData } = await supabase
-        .from('organizations')
-        .select('settings')
-        .eq('id', organization.id)
-        .single();
-        
-      const newSettings = {
-        ...(orgData?.settings || {}),
-        ...settings
-      };
-
-      const { error } = await supabase
-        .from('organizations')
-        .update({ settings: newSettings })
-        .eq('id', organization.id);
-
-      if (error) throw error;
-      toast.success('Configuración de caja guardada exitosamente');
-    } catch (error) {
-      console.error('Error guardando ajustes:', error);
-      toast.error('Error al guardar la configuración');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const SettingRow = ({ icon: Icon, title, description, checked, onChange }) => (
-    <SettingsOptionRow
-      className="p-4 bg-white rounded-xl border border-gray-100 hover:border-blue-100 transition-colors"
-      icon={Icon}
-      title={title}
-      description={description}
-      control={(labelProps) => (
-        <Switch {...labelProps}
-          checked={checked}
-          onCheckedChange={onChange}
-          className="mt-1"
-        />
-      )}
-    />
+  const renderSwitch = (key) => (labelProps) => (
+    <Switch {...labelProps} checked={!!settings[key]} onCheckedChange={(checked) => toggle(key, checked)} />
   );
 
   if (loading) {
-    return (
-      <Loader2 className="h-8 w-8 animate-spin" />
-    );
+    return <SettingsLoading />;
   }
 
   return (
-    <div className="min-h-full bg-gray-50 p-4 sm:p-6 md:p-8">
-      <div className="max-w-7xl mx-auto pb-24">
-        <PageHeader 
-          title="Caja y Turnos" 
-          subtitle="Configura el comportamiento del sistema de control de caja y turnos para tus sucursales."
-          actions={
-            <Button 
-              onClick={handleSave} 
-              disabled={saving}
-              className="bg-gray-100 hover:bg-gray-100 text-black gap-2 w-full sm:w-auto"
-            >
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              Guardar Cambios
-            </Button>
-          }
+    <SettingsPage
+      title="Caja y turnos"
+      description="Controla la apertura y cierre de caja de tu negocio."
+    >
+      <SettingsCard>
+        <SettingsOptionRow
+          title="Módulo de turnos"
+          description="Activa el control de apertura y cierre de caja en el Dashboard."
+          control={renderSwitch('shifts_enabled')}
         />
+      </SettingsCard>
 
-        <div className="mt-8 space-y-6">
-        
-        {/* Main Enable Switch */}
-        <div className="bg-white p-6 rounded-xl border border-gray-100">
-          <SettingsOptionRow
-            title="Módulo de Turnos"
-            description="Activa el control de apertura y cierre de caja en el Dashboard."
-            control={(labelProps) => (
-              <Switch {...labelProps}
-                checked={settings.shifts_enabled}
-                onCheckedChange={(c) => setSettings({...settings, shifts_enabled: c})}
-                className="scale-110"
-              />
-            )}
-          />
-        </div>
-
-        {/* Dependent Settings */}
-        {settings.shifts_enabled && (
-          <div className="space-y-4 animate-in slide-in-from-top-4 duration-300">
-            <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider pl-1 mt-6 mb-2">Comportamiento del POS</h3>
-            
-            <SettingRow 
-              icon={Lock}
-              title="Bloquear POS si la caja está cerrada"
-              description="Impide que los usuarios puedan registrar ventas si no hay un turno de caja abierto."
-              checked={settings.block_pos_when_closed}
-              onChange={(c) => setSettings({...settings, block_pos_when_closed: c})}
-            />
-
-            <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider pl-1 mt-6 mb-2">Control de Efectivo</h3>
-
-            <SettingRow 
-              icon={DollarSign}
-              title="Exigir ingreso de efectivo inicial"
-              description="El cajero deberá registrar con cuánto dinero en efectivo (sencillo) abre el día."
-              checked={settings.require_starting_cash}
-              onChange={(c) => setSettings({...settings, require_starting_cash: c})}
-            />
-
-            <SettingRow 
-              icon={DollarSign}
-              title="Exigir ingreso de efectivo final"
-              description="El cajero deberá registrar cuánto efectivo hay en caja antes de cerrarla."
-              checked={settings.require_ending_cash}
-              onChange={(c) => setSettings({...settings, require_ending_cash: c})}
-            />
-
-            <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider pl-1 mt-6 mb-2">Impresión</h3>
-
-            <SettingRow 
-              icon={Printer}
-              title="Impresión de Reporte Z"
-              description="Imprimir automáticamente un resumen de las ventas del día al cerrar la caja."
-              checked={settings.auto_print_z_report}
-              onChange={(c) => setSettings({...settings, auto_print_z_report: c})}
-            />
-          </div>
-        )}
-
-        </div>
-      </div>
-    </div>
+      {settings.shifts_enabled && (
+        <SettingsCard title="Reglas del turno" description="Qué se exige al abrir y cerrar la caja.">
+          {GROUPS.map((group, index) => (
+            <SettingsBlock key={group.title} title={group.title} first={index === 0}>
+              <div className="divide-y divide-gray-100">
+                {group.rows.map((row) => (
+                  <SettingsOptionRow key={row.key} className="py-4 first:pt-0 last:pb-0"
+                    title={row.title} description={row.description} control={renderSwitch(row.key)} />
+                ))}
+              </div>
+            </SettingsBlock>
+          ))}
+        </SettingsCard>
+      )}
+    </SettingsPage>
   );
 };
 

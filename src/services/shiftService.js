@@ -20,6 +20,21 @@ export const getShiftSettings = async (organizationId) => {
   return data?.settings || {};
 };
 
+// Actualiza claves del jsonb settings sin pisar las demás.
+export const updateShiftSettings = async (organizationId, patch) => {
+  const { data, error: readError } = await supabase
+    .from('organizations')
+    .select('settings')
+    .eq('id', organizationId)
+    .single();
+  if (readError) throw readError;
+  const { error } = await supabase
+    .from('organizations')
+    .update({ settings: { ...(data?.settings || {}), ...patch } })
+    .eq('id', organizationId);
+  if (error) throw error;
+};
+
 const attachOpenedByName = async (shift) => {
   if (!shift?.opened_by) return shift;
   const { data } = await supabase

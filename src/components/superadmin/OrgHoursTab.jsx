@@ -1,4 +1,5 @@
 import { SettingsOptionRow } from '@/components/ui/SettingsOptionRow';
+import { SectionLoader } from '@/components/ui/Spinner';
 import React, { useEffect, useState } from 'react';
 import { Loader2, Save, Clock, CalendarClock, Timer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -152,9 +153,7 @@ const OrgHoursTab = ({ organizationId }) => {
   };
 
   if (loading) {
-    return (
-      <Loader2 className="h-8 w-8 animate-spin" />
-    );
+    return <SectionLoader size="lg" className="min-h-[40vh]" />;
   }
 
   return (

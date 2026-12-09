@@ -1,4 +1,5 @@
 import { SettingsOptionRow } from '@/components/ui/SettingsOptionRow';
+import { SectionLoader } from '@/components/ui/Spinner';
 import { IconButton } from '@/components/ui/IconButton';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -578,7 +579,7 @@ const SuperAdminView = () => {
         )}
 
         {loading ? (
-          <Loader2 className="h-8 w-8 animate-spin" />
+          <SectionLoader size="lg" className="min-h-[50vh]" />
         ) : !selectedOrganization ? (
           <div className="space-y-6">
             <section aria-label="Indicadores globales" className="space-y-4">

@@ -1,7 +1,7 @@
 import { IconButton } from '@/components/ui/IconButton';
 import React, { useState, useEffect, useRef } from 'react';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import PageHeader from '../components/ui/PageHeader';
+import { SettingsPage, SettingsSaveBar, SettingsLoading } from '@/components/settings/SettingsPrimitives';
 import { supabase } from '../lib/supabase';
 import { getFirstOrganizationId } from '../services/organizationService';
 import { 
@@ -11,19 +11,25 @@ import {
 import { Plus, Trash2, Pencil as Edit2, Save, X, Users, QrCode, Printer, Download } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
 import { getStoreUrl } from '../utils/tenant';
-import { FullScreenSpinner } from '@/components/ui/Spinner';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import Modal from '../components/ui/Modal';
 
 const TablesSettingsView = () => {
-  useDocumentTitle('Ajustes de Zonas y Mesas');
+  useDocumentTitle('Zonas y mesas');
 
   const [loading, setLoading] = useState(true);
   const [branchId, setBranchId] = useState(null);
   
   const [zones, setZones] = useState([]);
   const [tables, setTables] = useState([]);
+  // Posiciones guardadas del plano: mover mesas es un borrador que se guarda con la barra.
+  const [savedPositions, setSavedPositions] = useState({});
+  const [savingMap, setSavingMap] = useState(false);
+  const positionOf = (t) => `${t.pos_x},${t.pos_y}`;
+  const rememberPositions = (list) => setSavedPositions((prev) => ({
+    ...prev, ...Object.fromEntries(list.map((t) => [t.id, positionOf(t)])),
+  }));
   const [activeZoneId, setActiveZoneId] = useState(null);
 
   // Forms state
@@ -76,6 +82,7 @@ const TablesSettingsView = () => {
 
       setZones(loadedZones);
       setTables(loadedTables);
+      rememberPositions(loadedTables);
       
       if (loadedZones.length > 0) {
         setActiveZoneId(loadedZones[0].id);
@@ -137,6 +144,7 @@ const TablesSettingsView = () => {
           shape: newTable.shape 
         });
         setTables(tables.map(t => t.id === updated.id ? { ...t, ...updated } : t));
+        if (updated.pos_x != null) rememberPositions([updated]);
         toast.success('Mesa actualizada');
       } else {
         const created = await createRestaurantTable({ 
@@ -151,6 +159,7 @@ const TablesSettingsView = () => {
           height: 80
         });
         setTables([...tables, created]);
+        rememberPositions([created]);
         toast.success('Mesa creada');
       }
       setNewTable({ name: '', capacity: 2, shape: 'square' });
@@ -246,47 +255,57 @@ const TablesSettingsView = () => {
     }
   };
 
+  const movedTables = tables.filter((t) => savedPositions[t.id] && savedPositions[t.id] !== positionOf(t));
+  const mapDirty = movedTables.length > 0;
+
   const handleSaveMap = async () => {
+    setSavingMap(true);
     try {
-      const updates = activeTables.map(t => ({ id: t.id, pos_x: t.pos_x, pos_y: t.pos_y, zone_id: t.zone_id }));
-      await updateTablesBatch(updates);
-      toast.success('Diseño guardado');
-    } catch (error) {
-      toast.error('Error al guardar el diseño');
+      await updateTablesBatch(movedTables.map(t => ({ id: t.id, pos_x: t.pos_x, pos_y: t.pos_y, zone_id: t.zone_id })));
+      rememberPositions(movedTables);
+      toast.success('Plano guardado');
+    } catch {
+      toast.error('No se pudo guardar el plano');
+    } finally {
+      setSavingMap(false);
     }
+  };
+
+  const handleDiscardMap = () => {
+    setTables((prev) => prev.map((t) => {
+      const saved = savedPositions[t.id];
+      if (!saved) return t;
+      const [x, y] = saved.split(',').map(Number);
+      return { ...t, pos_x: x, pos_y: y };
+    }));
   };
 
 
   if (loading) {
     return (
-      <div className="flex-1 flex items-center justify-center min-h-screen">
-        <FullScreenSpinner size="lg" />
-      </div>
+      <SettingsLoading />
     );
   }
 
   return (
-    <div className="min-h-full bg-gray-50 p-6 md:p-8 flex flex-col">
-      <div className="max-w-7xl mx-auto w-full flex-1 flex flex-col">
-        <PageHeader 
-          title="Gestión de Zonas y Mesas"
-          subtitle="Crea sectores, agrega mesas y diseña tu plano interactivo."
-        />
-
-        <div className="flex flex-col lg:flex-row gap-6 flex-1 min-h-[600px]">
+    <SettingsPage
+      title="Zonas y mesas"
+      description="Crea sectores, agrega mesas y ordénalas en el plano. Arrastra las mesas y guarda los cambios."
+    >
+        <div className="flex flex-col gap-6">
           
           {/* LEFT PANEL: Forms and Lists */}
-          <div className="w-full lg:w-80 flex flex-col gap-6 shrink-0">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-start">
             
             {/* Zones Section */}
-            <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
-              <h3 className="font-bold text-gray-900 mb-4">Sectores (Zonas)</h3>
+            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">Zonas</h2>
               
               <div className="flex gap-2 mb-4">
                 <input 
                   type="text" 
                   placeholder="Ej. Terraza, Salón..."
-                  className="flex-1 bg-gray-50 border border-gray-200 rounded-full px-4 py-2 text-sm focus:outline-none focus:border-black focus:ring-1 focus:ring-black"
+                  className="flex-1 bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-black"
                   value={newZoneName}
                   onChange={e => setNewZoneName(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') handleSaveZone(); }}
@@ -311,7 +330,7 @@ const TablesSettingsView = () => {
                   <div 
                     key={z.id}
                     onClick={() => setActiveZoneId(z.id)}
-                    className={`flex items-center justify-between p-3 rounded-full border cursor-pointer transition ${activeZoneId === z.id ? 'border-black bg-gray-50' : 'border-gray-100 hover:bg-gray-50'}`}
+                    className={`flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer transition ${activeZoneId === z.id ? 'bg-gray-100' : 'hover:bg-gray-50'}`}
                   >
                     <span className={`font-semibold text-sm ${activeZoneId === z.id ? 'text-black' : 'text-gray-700'}`}>{z.name}</span>
                     <div className="flex items-center gap-1">
@@ -343,14 +362,14 @@ const TablesSettingsView = () => {
 
             {/* Tables Section */}
             {activeZoneId && (
-              <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex-1 flex flex-col">
-                <h3 className="font-bold text-gray-900 mb-4">Mesas en {zones.find(z => z.id === activeZoneId)?.name}</h3>
+              <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm flex-1 flex flex-col">
+                <h2 className="text-lg font-semibold text-gray-900 mb-4">Mesas en {zones.find(z => z.id === activeZoneId)?.name}</h2>
                 
                 <div className="space-y-3 mb-4">
                   <input 
                     type="text" 
                     placeholder="Nombre (ej. Mesa 1)"
-                    className="w-full bg-gray-50 border border-gray-200 rounded-full px-4 py-2 text-sm focus:outline-none focus:border-black focus:ring-1 focus:ring-black"
+                    className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-black"
                     value={newTable.name}
                     onChange={e => setNewTable({...newTable, name: e.target.value})}
                     onKeyDown={e => { if (e.key === 'Enter') handleSaveTable(); }}
@@ -362,14 +381,14 @@ const TablesSettingsView = () => {
                         type="number" 
                         min="1"
                         placeholder="Personas"
-                        className="w-full bg-gray-50 border border-gray-200 rounded-full pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-black focus:ring-1 focus:ring-black"
+                        className="w-full bg-white border border-gray-200 rounded-xl pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-black"
                         value={newTable.capacity}
                         onChange={e => setNewTable({...newTable, capacity: Math.max(1, Number(e.target.value) || 1)})}
                         title="Capacidad de personas en la mesa"
                       />
                     </div>
                     <select 
-                      className="flex-1 bg-gray-50 border border-gray-200 rounded-full px-4 py-2 text-sm focus:outline-none focus:border-black focus:ring-1 focus:ring-black"
+                      className="flex-1 bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-black"
                       value={newTable.shape}
                       onChange={e => setNewTable({...newTable, shape: e.target.value})}
                     >
@@ -384,7 +403,7 @@ const TablesSettingsView = () => {
                       onClick={handleSaveTable}
                       className="flex-1"
                     >
-                      {editingTable ? 'Guardar Cambios' : 'Agregar Mesa'}
+                      {editingTable ? 'Guardar cambios' : 'Agregar mesa'}
                     </Button>
                     {editingTable && (
                       <Button
@@ -398,9 +417,9 @@ const TablesSettingsView = () => {
                   </div>
                 </div>
 
-                <div className="flex-1 overflow-y-auto space-y-2 min-h-[150px]">
+                <div className="flex-1 overflow-y-auto min-h-[150px]">
                   {activeTables.map(t => (
-                    <div key={t.id} className="flex items-center justify-between p-3 rounded-full border border-gray-100 bg-gray-50">
+                    <div key={t.id} className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
                       <div>
                         <span className="font-semibold text-sm text-gray-800 block">{t.name}</span>
                         <span className="text-xs text-gray-500">{t.capacity} personas · {t.shape === 'round' ? 'Redonda' : t.shape === 'rectangle' ? 'Rectangular' : 'Cuadrada'}</span>
@@ -443,14 +462,12 @@ const TablesSettingsView = () => {
           </div>
 
           {/* RIGHT PANEL: Canvas */}
-          <div className="flex-1 bg-white rounded-2xl border border-gray-200 shadow-sm flex flex-col overflow-hidden relative">
+          <div className="h-[560px] bg-white rounded-2xl border border-gray-200 shadow-sm flex flex-col overflow-hidden relative">
             
             {/* Toolbar */}
-            <div className="h-14 border-b border-gray-200 flex items-center justify-between px-6 bg-gray-50/50">
-              <h3 className="font-bold text-gray-700 text-sm">Plano del Sector</h3>
-              <Button size="sm" onClick={handleSaveMap}>
-                <Save  aria-hidden="true" /> Guardar Plano
-              </Button>
+            <div className="h-14 border-b border-gray-100 flex items-center justify-between px-6 bg-white">
+              <h2 className="text-lg font-semibold text-gray-900">Plano del sector</h2>
+              {mapDirty && <span className="text-xs text-gray-500">{movedTables.length} {movedTables.length === 1 ? 'mesa movida' : 'mesas movidas'}</span>}
             </div>
 
             {/* Canvas */}
@@ -495,7 +512,6 @@ const TablesSettingsView = () => {
           </div>
 
         </div>
-      </div>
 
       {/* ── Modal: Código QR de la mesa ──────────────────── */}
       <Modal
@@ -572,7 +588,9 @@ const TablesSettingsView = () => {
           </p>
         </div>
       </Modal>
-    </div>
+
+      <SettingsSaveBar dirty={mapDirty} saving={savingMap} onSave={handleSaveMap} onDiscard={handleDiscardMap} saveLabel="Guardar plano" />
+    </SettingsPage>
   );
 };
 

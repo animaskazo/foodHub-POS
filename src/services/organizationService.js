@@ -59,3 +59,20 @@ export const getStaff = async (organizationId) => {
   if (error) throw error;
   return data;
 };
+
+// Acciones de equipo (crear vendedor, resetear PIN, activar/desactivar) vía Edge Function.
+export const invokeStaffAction = async (payload) => {
+  const { data, error } = await supabase.functions.invoke('create-staff', { body: payload });
+  if (error) {
+    // Supabase devuelve el mensaje real en el body (context). Extraerlo si existe.
+    const ctx = error.context;
+    if (ctx && typeof ctx.json === 'function') {
+      const clone = ctx.clone ? ctx.clone() : ctx;
+      const bodyErr = await clone.json().catch(() => null);
+      if (bodyErr?.error) throw new Error(bodyErr.error);
+    }
+    throw error;
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
+};

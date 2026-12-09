@@ -1,4 +1,5 @@
 import { SettingsOptionRow } from '@/components/ui/SettingsOptionRow';
+import { SectionLoader } from '@/components/ui/Spinner';
 import { IconButton } from '@/components/ui/IconButton';
 import React, { useState, useEffect } from 'react';
 import Modal from '../ui/Modal';
@@ -91,7 +92,7 @@ const EditProductModal = ({ isOpen, onClose, onSuccess, productId, organizationI
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Editar Producto" maxWidth="max-w-lg">
       {loading ? (
-        <Loader2 className="h-8 w-8 animate-spin" />
+        <SectionLoader size="lg" />
       ) : (
         <>
           <div className="p-6 space-y-5">

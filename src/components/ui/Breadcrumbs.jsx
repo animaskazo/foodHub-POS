@@ -1,38 +1,20 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
+import { SETTINGS_ROOT, findSettingsItem } from '@/components/settings/settingsNav';
 
-const settingsLabels = {
-  general: 'General',
-  hours: 'Horarios',
-  staff: 'Equipo',
-  printers: 'Impresoras',
-  payments: 'Pasarela de pago',
-  coupons: 'Cupones',
+const sections = {
+  '/products': ['Catálogo', 'Productos'],
+  '/categories': ['Catálogo', 'Categorías'],
+  '/ingredients': ['Catálogo', 'Ingredientes'],
 };
 
 export function getBreadcrumbs(pathname, search = '') {
-  if (pathname === '/settings') {
-    const tab = new URLSearchParams(search).get('tab') || 'general';
-    if (!settingsLabels[tab]) return [];
-    return [
-      { label: 'Configuración', to: '/settings?tab=general' },
-      { label: settingsLabels[tab] },
-    ];
-  }
-  const sections = {
-    '/products': ['Catálogo', 'Productos'],
-    '/categories': ['Catálogo', 'Categorías'],
-    '/ingredients': ['Catálogo', 'Ingredientes'],
-    '/shifts-settings': ['Configuración', 'Caja y Turnos'],
-    '/tables': ['Configuración', 'Zonas y Mesas'],
-  };
+  const settingsItem = findSettingsItem(pathname, search);
+  if (settingsItem) return [SETTINGS_ROOT, { label: settingsItem.label }];
   const section = sections[pathname];
   if (!section) return [];
-  return [
-    { label: section[0], ...(section[0] === 'Configuración' ? { to: '/settings?tab=general' } : {}) },
-    { label: section[1] },
-  ];
+  return [{ label: section[0] }, { label: section[1] }];
 }
 
 export function Breadcrumbs({ items = [], className = '' }) {

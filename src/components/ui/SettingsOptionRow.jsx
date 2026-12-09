@@ -10,7 +10,7 @@ export function SettingsOptionRow({ title, description, icon: Icon, control, cla
       {Icon && (
         <Icon className="hidden size-5 shrink-0 text-black sm:row-span-2 sm:block" strokeWidth={2} aria-hidden="true" />
       )}
-      <span id={`${id}-title`} className={cn('min-w-0 self-center text-sm font-bold text-gray-800',
+      <span id={`${id}-title`} className={cn('min-w-0 self-center text-sm font-medium text-gray-900',
         !Icon && 'sm:col-span-2', stackControl && 'col-span-2 sm:col-span-1', stackControl && !Icon && 'sm:col-span-2')}>
         {title}
       </span>

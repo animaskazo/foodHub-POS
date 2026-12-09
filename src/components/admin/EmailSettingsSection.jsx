@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Mail } from 'lucide-react';
-import ReviewRequestSettings from './ReviewRequestSettings';
 import { Switch } from '@/components/ui/switch';
+import { SettingsOptionRow } from '@/components/ui/SettingsOptionRow';
 import { Spinner } from '@/components/ui/Spinner';
 import Skeleton from '@/components/ui/Skeleton';
+import {
+  SettingsCard, SettingsBlock, SettingsField, SettingsInput, SettingsSaveBar,
+} from '@/components/settings/SettingsPrimitives';
 import {
   EMAIL_CHANNELS,
   getEmailSettings,
@@ -18,14 +20,6 @@ const EMAIL_ROWS = [
 ];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function summarize(channels = []) {
-  if (channels.length === 0) return 'Apagado';
-  if (channels.length === EMAIL_CHANNELS.length) return 'Todos';
-  const labels = EMAIL_CHANNELS.filter((c) => channels.includes(c.key)).map((c) => c.label);
-  if (labels.length === 1) return `Solo ${labels[0].toLowerCase()}`;
-  return `${labels.slice(0, -1).join(', ')} y ${labels[labels.length - 1].toLowerCase()}`;
-}
 
 function toastFor(error) {
   const message = String(error?.message || '');
@@ -44,6 +38,7 @@ export default function EmailSettingsSection({ organizationId, canEdit }) {
   const [savingKey, setSavingKey] = useState(null);
   const [recipient, setRecipient] = useState('');
   const [recipientError, setRecipientError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -64,138 +59,124 @@ export default function EmailSettingsSection({ organizationId, canEdit }) {
     return () => { cancelled = true; };
   }, [organizationId]);
 
-  const save = async (key, prefs) => {
-    setSavingKey(key);
+  // Switches de canales: guardado inmediato con aviso «Cambio guardado».
+  const toggleChannel = async (rowKey, channel, checked) => {
+    const current = settings?.[rowKey] || [];
+    const next = checked
+      ? EMAIL_CHANNELS.map((c) => c.key).filter((k) => current.includes(k) || k === channel)
+      : current.filter((k) => k !== channel);
+    setSavingKey(`${rowKey}:${channel}`);
     try {
-      const updated = await setEmailSettings(prefs);
+      const updated = await setEmailSettings({ [rowKey]: next });
       setSettings(updated);
-      return true;
+      toast.success('Cambio guardado', { id: 'settings-instant-save', duration: 1800 });
     } catch (error) {
       toastFor(error);
-      return false;
     } finally {
       setSavingKey(null);
     }
   };
 
-  const toggleChannel = (rowKey, channel, checked) => {
-    const current = settings?.[rowKey] || [];
-    const next = checked
-      ? EMAIL_CHANNELS.map((c) => c.key).filter((k) => current.includes(k) || k === channel)
-      : current.filter((k) => k !== channel);
-    save(`${rowKey}:${channel}`, { [rowKey]: next });
-  };
+  // Borrador de la página: destinatario de los avisos de venta.
+  const savedRecipient = settings?.sale_notification_to || '';
+  const recipientDirty = !!settings && recipient.trim() !== savedRecipient;
+  const recipientValid = !recipient.trim() || EMAIL_RE.test(recipient.trim());
 
-  const saveRecipient = async () => {
-    const value = recipient.trim();
-    if (value && !EMAIL_RE.test(value)) {
+  const handleSave = async () => {
+    if (!recipientValid) {
       setRecipientError('Revisa el formato del correo.');
       return;
     }
+    setSaving(true);
+    try {
+      const updated = await setEmailSettings({ sale_notification_to: recipient.trim() || null });
+      setSettings(updated);
+      setRecipient(updated.sale_notification_to || '');
+      toast.success('Cambios guardados');
+    } catch (error) {
+      toastFor(error);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDiscard = () => {
+    setRecipient(savedRecipient);
     setRecipientError('');
-    if (value === (settings?.sale_notification_to || '')) return;
-    const ok = await save('sale_notification_to', { sale_notification_to: value || null });
-    if (!ok) setRecipient(settings?.sale_notification_to || '');
   };
 
   const disabled = !canEdit || savingKey !== null;
 
   if (loading || !settings) {
     return (
-      <div className="p-6 md:p-8 space-y-6" aria-busy="true">
-        <Skeleton className="h-6 w-40" />
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-24 w-full" />
+      <div aria-busy="true">
+        <Skeleton className="h-96 w-full rounded-2xl" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-8 p-6 md:p-8 animate-in fade-in">
-      <header className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gray-100">
-          <Mail className="h-5 w-5 text-gray-700" aria-hidden="true" />
-        </div>
-        <div>
-          <h3 className="text-lg font-bold text-gray-900">Correos</h3>
-          <p className="mt-0.5 text-sm text-gray-500">Decide qué correos se envían y cuándo pedir una reseña.</p>
-        </div>
-      </header>
-
-      <ReviewRequestSettings organizationId={organizationId} canEdit={canEdit} />
-
-      <section className="space-y-3">
-        <div>
-          <h4 className="text-sm font-semibold text-gray-900">Correos de ventas</h4>
-          <p className="text-xs text-gray-500">Elige qué correos llegan según cómo se entrega cada venta: app, POS web, tienda online y WhatsApp.</p>
-        </div>
-
-        <div className="rounded-2xl border border-gray-200 bg-white">
-          {EMAIL_ROWS.map((row, index) => {
-            const channels = settings[row.key] || [];
-            return (
-              <div key={row.key} className={`px-5 py-4 ${index > 0 ? 'border-t border-gray-100' : ''}`}>
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-sm font-semibold text-gray-900">{row.title}</p>
-                    <p className="mt-0.5 text-xs text-gray-500">{row.description}</p>
-                  </div>
-                  <span className="whitespace-nowrap rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600">
-                    {summarize(channels)}
-                  </span>
-                </div>
-
-                <div className="mt-3 divide-y divide-gray-100">
-                  {EMAIL_CHANNELS.map((channel) => {
-                    const key = `${row.key}:${channel.key}`;
-                    return (
-                      <div key={channel.key} className="flex items-center justify-between gap-4 py-3">
-                        <div>
-                          <p className="text-sm font-medium text-gray-900">{channel.label}</p>
-                          <p className="text-xs text-gray-500">{channel.description}</p>
-                        </div>
+    <>
+      <SettingsCard
+        title="Correos de ventas"
+        description="Elige qué correos llegan según cómo se entrega cada venta: app, POS web, tienda online y WhatsApp. Los cambios se guardan al instante."
+      >
+        {EMAIL_ROWS.map((row, index) => {
+          const channels = settings[row.key] || [];
+          return (
+            <SettingsBlock key={row.key} first={index === 0} title={row.title} description={row.description}>
+              <div className="divide-y divide-gray-100">
+                {EMAIL_CHANNELS.map((channel) => {
+                  const key = `${row.key}:${channel.key}`;
+                  return (
+                    <SettingsOptionRow
+                      key={channel.key}
+                      className="py-3 first:pt-0 last:pb-0"
+                      title={channel.label}
+                      description={channel.description}
+                      control={(labelProps) => (
                         <div className="flex items-center gap-2">
                           {savingKey === key && <Spinner size="xs" />}
                           <Switch
+                            aria-describedby={labelProps['aria-describedby']}
+                            aria-label={`${row.title}: ${channel.label}`}
                             checked={channels.includes(channel.key)}
                             disabled={disabled}
                             onCheckedChange={(checked) => toggleChannel(row.key, channel.key, checked)}
-                            aria-label={`${row.title}: ${channel.label}`}
                           />
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {row.key === 'sale_notification_channels' && (
-                  <div className="mt-3 space-y-2 border-t border-gray-100 pt-4">
-                    <label htmlFor="sale-notification-to" className="block text-sm font-medium text-gray-900">Enviar a</label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        id="sale-notification-to"
-                        type="email"
-                        value={recipient}
-                        disabled={disabled}
-                        placeholder="Correo del negocio"
-                        onChange={(e) => { setRecipient(e.target.value); setRecipientError(''); }}
-                        onBlur={saveRecipient}
-                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); saveRecipient(); } }}
-                        className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-black disabled:opacity-60"
-                      />
-                      {savingKey === 'sale_notification_to' && <Spinner size="xs" />}
-                    </div>
-                    {recipientError
-                      ? <p className="text-xs text-red-600">{recipientError}</p>
-                      : <p className="text-xs text-gray-500">Vacío = el correo del negocio.</p>}
-                  </div>
-                )}
+                      )}
+                    />
+                  );
+                })}
               </div>
-            );
-          })}
-        </div>
-      </section>
-    </div>
+
+              {row.key === 'sale_notification_channels' && (
+                <SettingsField
+                  className="mt-4"
+                  label="Enviar a"
+                  htmlFor="sale-notification-to"
+                  hint={recipientError ? undefined : 'Vacío = el correo del negocio.'}
+                >
+                  <SettingsInput
+                    id="sale-notification-to"
+                    type="email"
+                    value={recipient}
+                    disabled={!canEdit}
+                    placeholder="Correo del negocio"
+                    aria-invalid={!!recipientError}
+                    onChange={(e) => { setRecipient(e.target.value); setRecipientError(''); }}
+                    onBlur={() => setRecipientError(recipientValid ? '' : 'Revisa el formato del correo.')}
+                  />
+                  {recipientError && <p className="mt-1.5 text-xs text-red-600">{recipientError}</p>}
+                </SettingsField>
+              )}
+            </SettingsBlock>
+          );
+        })}
+      </SettingsCard>
+
+      <SettingsSaveBar dirty={recipientDirty} saving={saving} onSave={handleSave} onDiscard={handleDiscard} saveDisabled={!recipientValid} />
+    </>
   );
 }

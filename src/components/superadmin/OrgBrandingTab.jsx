@@ -1,4 +1,5 @@
 import { Store, Film, Loader2, ExternalLink, Copy } from 'lucide-react';
+import { SectionLoader } from '@/components/ui/Spinner';
 import { SettingsOptionRow } from '@/components/ui/SettingsOptionRow';
 import React, { useEffect, useState } from 'react';
 
@@ -112,9 +113,7 @@ const OrgBrandingTab = ({ organizationId, onSaved }) => {
   };
 
   if (loading) {
-    return (
-      <Loader2 className="h-8 w-8 animate-spin" />
-    );
+    return <SectionLoader size="lg" className="min-h-[40vh]" />;
   }
 
   const storeUrl = getStoreUrl(form.slug) || (form.slug ? `/order/${encodeURIComponent(form.slug)}` : '');

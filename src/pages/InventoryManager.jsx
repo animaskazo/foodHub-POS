@@ -1,4 +1,5 @@
 import { Pencil, Search, Plus, Loader2, ListFilter, ChevronDown, Trash2, Package, History, BarChart3 } from 'lucide-react';
+import { SectionLoader } from '@/components/ui/Spinner';
 import { IconButton } from '@/components/ui/IconButton';
 import React, { useState, useEffect } from 'react';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
@@ -560,7 +561,7 @@ const InventoryManager = () => {
         <Modal isOpen={movementsModal.isOpen} onClose={() => setMovementsModal({ isOpen: false, item: null, movements: [], loading: false })} title={`Movimientos: ${movementsModal.item?.name}`}>
           <div className="p-6">
             {movementsModal.loading ? (
-              <Loader2 className="h-6 w-6 animate-spin" />
+              <SectionLoader />
             ) : movementsModal.movements.length === 0 ? (
               <p className="text-center text-gray-500 py-8">Sin movimientos registrados.</p>
             ) : (

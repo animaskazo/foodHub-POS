@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { KeyRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/Spinner';
@@ -67,11 +66,8 @@ export default function FlowCredentialsSection() {
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="flex items-center gap-2 font-bold text-gray-900 text-lg">
-          <KeyRound className="w-5 h-5 shrink-0" aria-hidden="true" />
-          Cuenta de Flow
-        </h3>
-        <p className="text-gray-500 text-sm mt-1">
+        <h4 className="text-sm font-semibold text-gray-900">Credenciales</h4>
+        <p className="mt-0.5 text-xs text-gray-500">
           Por defecto los pagos con Flow van a la cuenta de FoodHub. Si ingresas tus propias credenciales, tus ventas online con Flow se depositan en tu cuenta.
         </p>
       </div>
@@ -79,7 +75,7 @@ export default function FlowCredentialsSection() {
       {loading ? (
         <Skeleton className="h-16 w-full rounded-2xl" />
       ) : (
-        <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-sm font-semibold text-gray-900">
               {usingOwnAccount ? `Usando tu cuenta Flow (terminada en ${status.apiKeyLast4})` : 'Usando la cuenta FoodHub'}
@@ -98,16 +94,16 @@ export default function FlowCredentialsSection() {
 
       <form onSubmit={handleSave} className="space-y-4">
         <div>
-          <label htmlFor="flow-api-key" className="text-sm font-semibold text-gray-700 mb-2 block">API Key de Flow</label>
+          <label htmlFor="flow-api-key" className="block text-sm font-semibold text-gray-700 mb-2">API Key de Flow</label>
           <Input id="flow-api-key" autoComplete="off" value={form.apiKey} onChange={(e) => setForm({ ...form, apiKey: e.target.value })} placeholder={usingOwnAccount ? 'Ingresa una nueva para reemplazarla' : 'Ej: 1A2B3C...'} />
         </div>
         <div>
-          <label htmlFor="flow-secret-key" className="text-sm font-semibold text-gray-700 mb-2 block">Secret Key de Flow</label>
+          <label htmlFor="flow-secret-key" className="block text-sm font-semibold text-gray-700 mb-2">Secret Key de Flow</label>
           <Input id="flow-secret-key" type="password" autoComplete="new-password" value={form.secretKey} onChange={(e) => setForm({ ...form, secretKey: e.target.value })} />
         </div>
         <div>
-          <label htmlFor="flow-environment" className="text-sm font-semibold text-gray-700 mb-2 block">Ambiente</label>
-          <select id="flow-environment" value={form.environment} onChange={(e) => setForm({ ...form, environment: e.target.value })} className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm">
+          <label htmlFor="flow-environment" className="block text-sm font-semibold text-gray-700 mb-2">Ambiente</label>
+          <select id="flow-environment" value={form.environment} onChange={(e) => setForm({ ...form, environment: e.target.value })} className="h-10 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-black">
             <option value="sandbox">Pruebas (sandbox)</option>
             <option value="production">Producción</option>
           </select>
