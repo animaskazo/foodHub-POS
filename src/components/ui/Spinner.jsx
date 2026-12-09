@@ -32,12 +32,33 @@ export function Spinner({
   );
 }
 
-export function FullScreenSpinner({ size = 'lg', className = '' }) {
+/*
+ * Posición estándar de los cargadores (siempre centrados):
+ * - PageLoader: la página entera está cargando. Centrado en el área de contenido
+ *   (dentro del Layout) o en la ventana (vistas fuera del Layout).
+ * - SectionLoader: carga una parte (card, tabla, modal, pestaña). Centrado en su contenedor.
+ */
+export function PageLoader({ label = 'Cargando…' }) {
   return (
-    <div className="flex items-center justify-center min-h-[200px] w-full" role="status" aria-label="Cargando...">
-      <Spinner size={size} variant="center" className={className} />
+    <div className="absolute inset-0 z-10 flex items-center justify-center" role="status" aria-live="polite">
+      <Spinner size="lg" variant="center" />
+      <span className="sr-only">{label}</span>
     </div>
   );
+}
+
+export function SectionLoader({ label, size = 'md', className = '' }) {
+  return (
+    <div className={`flex w-full flex-col items-center justify-center gap-2 py-12 text-sm text-gray-500 ${className}`} role="status" aria-live="polite">
+      <Spinner size={size} variant="center" />
+      {label ? <span>{label}</span> : <span className="sr-only">Cargando…</span>}
+    </div>
+  );
+}
+
+// Compatibilidad: cargador centrado de sección con altura mínima.
+export function FullScreenSpinner({ size = 'lg', className = '' }) {
+  return <SectionLoader size={size} className={`min-h-[200px] ${className}`} />;
 }
 
 export function ButtonSpinner({ size = 'sm', className = '' }) {

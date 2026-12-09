@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { PageLoader } from '@/components/ui/Spinner';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import { MessageCircle, Loader2, MessageSquareOff } from 'lucide-react';
+import { MessageCircle, MessageSquareOff } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 const ConversationsView = () => {
@@ -46,9 +47,7 @@ const ConversationsView = () => {
   }, []);
 
   if (loading) {
-    return (
-      <Loader2 className="h-8 w-8 animate-spin" />
-    );
+    return <PageLoader />;
   }
 
   if (error || !inboxUrl) {
