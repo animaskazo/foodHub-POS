@@ -23,6 +23,7 @@ POS + tienda online multi-tenant para restaurantes. UI en español.
 
 ## Convenciones
 - Botones e iconos: seguir `docs/buttons-and-icons.md`.
+- Configuración (rutas, estructura, guardado, cargadores): seguir `docs/settings-patterns.md`.
 - Nuevas migraciones: `supabase/migrations/<timestamp>_<nombre>.sql`. Para entender el esquema actual leer solo las migraciones recientes, no las 88.
 - Commits directo en `main`, solo cuando se pida.
 

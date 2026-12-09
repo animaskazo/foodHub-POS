@@ -1,5 +1,5 @@
 import ReviewView from './pages/ReviewView';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, RouterProvider, createBrowserRouter, useLocation } from 'react-router-dom';
 import React, { useMemo } from 'react';
 import Layout from './components/Layout';
 import CatalogManager from './pages/CatalogManager';
@@ -16,10 +16,19 @@ import SuperAdminView from './pages/SuperAdminView';
 import DashboardView from './pages/DashboardView';
 import SubscriptionView from './pages/SubscriptionView';
 import SubscriptionPlansAdmin from './pages/SubscriptionPlansAdmin';
-import SettingsView from './pages/SettingsView';
 import DeliverySettingsView from './pages/DeliverySettingsView';
 import ShiftsSettingsView from './pages/ShiftsSettingsView';
 import TablesSettingsView from './pages/TablesSettingsView';
+import GeneralSettings from './pages/settings/GeneralSettings';
+import HoursSettings from './pages/settings/HoursSettings';
+import TeamSettings from './pages/settings/TeamSettings';
+import PrintersSettings from './pages/settings/PrintersSettings';
+import PaymentsSettings from './pages/settings/PaymentsSettings';
+import CouponsSettings from './pages/settings/CouponsSettings';
+import EmailsSettings from './pages/settings/EmailsSettings';
+import ReviewsSettings from './pages/settings/ReviewsSettings';
+import SettingsOverview from './pages/settings/SettingsOverview';
+import { legacySettingsTarget } from './components/settings/settingsNav';
 import OrderView from './pages/OrderView';
 import CustomersView from './pages/CustomersView';
 import ExpensesView from './pages/ExpensesView';
@@ -33,6 +42,35 @@ import ProtectedRoute from './components/ProtectedRoute';
 import SeoNoIndex from './components/SeoNoIndex';
 import { Toaster } from './components/ui/Toaster';
 import { getTenantSlug } from './utils/tenant';
+
+// Páginas de Configuración: /settings/<sección>. Todas requieren rol de administración.
+const SETTINGS_PAGES = {
+  general: GeneralSettings,
+  hours: HoursSettings,
+  team: TeamSettings,
+  payments: PaymentsSettings,
+  coupons: CouponsSettings,
+  shifts: ShiftsSettingsView,
+  delivery: DeliverySettingsView,
+  tables: TablesSettingsView,
+  printers: PrintersSettings,
+  emails: EmailsSettings,
+  reviews: ReviewsSettings,
+};
+
+// Redirige URLs anteriores (/settings?tab=…, /delivery, /tables, /shifts-settings).
+function LegacySettingsRedirect() {
+  const location = useLocation();
+  return <Navigate to={legacySettingsTarget(location.pathname, location.search) || '/settings'} replace />;
+}
+
+// /settings muestra la vista inicial; /settings?tab=… (URL antigua) redirige a su sección.
+function SettingsIndex() {
+  const location = useLocation();
+  return legacySettingsTarget(location.pathname, location.search)
+    ? <LegacySettingsRedirect />
+    : <ProtectedRoute requireAdmin={true}><SettingsOverview /></ProtectedRoute>;
+}
 
 function App() {
   const tenantSlug = useMemo(() => getTenantSlug(), []);
@@ -80,7 +118,22 @@ function App() {
 
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <AdminRouter />
+    </AuthProvider>
+  );
+}
+
+// Router de datos (permite useBlocker para avisar al salir con cambios sin guardar).
+// Se crea solo en el dominio de administración, una vez por carga.
+let adminRouter;
+function AdminRouter() {
+  adminRouter ??= createBrowserRouter([{ path: '*', element: <AdminRoutes /> }]);
+  return <RouterProvider router={adminRouter} />;
+}
+
+function AdminRoutes() {
+  return (
+    <>
         <SeoNoIndex />
         <Routes>
         <Route path="/" element={
@@ -100,10 +153,16 @@ function App() {
           <Route path="ingredients" element={<ProtectedRoute requireAdmin={true}><IngredientsManager /></ProtectedRoute>} />
           <Route path="inventory" element={<ProtectedRoute requireAdmin={true}><InventoryManager /></ProtectedRoute>} />
           <Route path="products" element={<ProtectedRoute requireAdmin={true}><CatalogManager /></ProtectedRoute>} />
-          <Route path="settings" element={<ProtectedRoute requireAdmin={true}><SettingsView /></ProtectedRoute>} />
-          <Route path="delivery" element={<ProtectedRoute requireAdmin={true}><DeliverySettingsView /></ProtectedRoute>} />
-          <Route path="shifts-settings" element={<ProtectedRoute requireAdmin={true}><ShiftsSettingsView /></ProtectedRoute>} />
-          <Route path="tables" element={<ProtectedRoute requireAdmin={true}><TablesSettingsView /></ProtectedRoute>} />
+          <Route path="settings">
+            <Route index element={<SettingsIndex />} />
+            {Object.entries(SETTINGS_PAGES).map(([key, Page]) => (
+              <Route key={key} path={key} element={<ProtectedRoute requireAdmin={true}><Page /></ProtectedRoute>} />
+            ))}
+            <Route path="*" element={<Navigate to="/settings" replace />} />
+          </Route>
+          <Route path="delivery" element={<LegacySettingsRedirect />} />
+          <Route path="shifts-settings" element={<LegacySettingsRedirect />} />
+          <Route path="tables" element={<LegacySettingsRedirect />} />
           <Route path="customers" element={<ProtectedRoute requireAdmin={true}><CustomersView /></ProtectedRoute>} />
           <Route path="expenses" element={<ProtectedRoute requireAdmin={true}><ExpensesView /></ProtectedRoute>} />
           <Route path="conversations" element={<ProtectedRoute requireAdmin={true}><ConversationsView /></ProtectedRoute>} />
@@ -124,8 +183,7 @@ function App() {
         <Route path="/products/:id" element={<CreateProductView />} />
         </Routes>
         <Toaster position="bottom-right" richColors expand={false} offset="80px" />
-      </BrowserRouter>
-    </AuthProvider>
+    </>
   );
 }
 

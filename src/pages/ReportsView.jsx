@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { SectionLoader } from '@/components/ui/Spinner'
 import { IconButton } from '@/components/ui/IconButton';
 import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -11,8 +12,8 @@ import ReportsChatDrawer from '../components/reports/ReportsChatDrawer'
 import TurnosSection from '../components/reports/TurnosSection'
 import ReviewsSection from '../components/reports/ReviewsSection'
 import { getMonthExpenses, getAnnualExpenses, summarizeExpenses } from '../services/expenseService'
-import { Link } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, Loader2, FileDown, FileText, FileSpreadsheet, Store, Globe, MessageCircle, Van, TrendingUp, TrendingDown, Minus, Trophy, Sparkles, Send, Banknote, CreditCard, ArrowLeftRight, Truck } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
+import { ChevronLeft, ChevronRight, FileDown, FileText, FileSpreadsheet, Store, Globe, MessageCircle, Van, TrendingUp, TrendingDown, Minus, Trophy, Sparkles, Send, Banknote, CreditCard, ArrowLeftRight, Truck } from 'lucide-react'
 
 const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre']
 const DAYS = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado']
@@ -72,7 +73,12 @@ const ReportsView = () => {
   const [recentRollingOrders, setRecentRollingOrders] = useState([])
   const [cancelledCount, setCancelledCount] = useState(0)
   const [totalOrderCount, setTotalOrderCount] = useState(0)
-  const [selected, setSelected] = useState('resumen')
+  const location = useLocation()
+  // ?vista=resenas abre directo una vista (p. ej. desde Configuración → Reseñas).
+  const [selected, setSelected] = useState(() => {
+    const vista = new URLSearchParams(location.search).get('vista')
+    return ['resumen', 'anual', 'turnos', 'resenas'].includes(vista) ? vista : 'resumen'
+  })
   const [openDropdown, setOpenDropdown] = useState(null)
   const [annualYear, setAnnualYear] = useState(() => today.getFullYear())
   const [annual, setAnnual] = useState(null)
@@ -635,7 +641,7 @@ const ReportsView = () => {
         {error && <div className="mb-6 p-4 bg-red-50 text-red-700 rounded-xl border border-red-100 text-sm">{error}</div>}
 
         {loading ? (
-          <Loader2 className="h-6 w-6 animate-spin" />
+          <SectionLoader size="lg" className="min-h-[50vh]" />
         ) : (
           <div className="space-y-4" ref={printRef}>
               {selected === 'anual' ? (

@@ -1,4 +1,5 @@
 import { Breadcrumbs, getBreadcrumbs } from './ui/Breadcrumbs';
+import { visibleSettingsGroups, findSettingsItem } from './settings/settingsNav';
 import { IconButton } from '@/components/ui/IconButton';
 import React, { useState, useEffect } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -19,22 +20,15 @@ import {
   MonitorPlay,
   ChefHat,
   Users,
-  Truck,
-  Clock,
-  User,
-  DollarSign,
-  Printer,
   CreditCard,
-  Mail,
-  Tag,
   ChevronLeft,
   MessageCircle,
   BarChart3,
   ShoppingBag,
   ClipboardList,
-  LayoutGrid,
   Wallet,
-  KeyRound
+  KeyRound,
+  LayoutList
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { getSubscriptionStatus } from '../services/subscription';
@@ -51,7 +45,8 @@ const Layout = () => {
   const isDashboard = location.pathname === '/';
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isProductsOpen, setIsProductsOpen] = useState(false);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const activeSettingsItem = findSettingsItem(location.pathname);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(() => !!activeSettingsItem || location.pathname === '/settings');
   const [confirmAction, setConfirmAction] = useState(null);
   const { isSuperAdmin, role, organization, subscription: subscriptionRecord } = useAuth();
   const subscription = getSubscriptionStatus(subscriptionRecord);
@@ -363,20 +358,6 @@ className={({ isActive }) =>
             )}
 
             <li className="pt-2">
-              <NavLink
-                to="/delivery"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors ${isActive ? 'bg-gray-100 text-black' : 'text-gray-600 hover:bg-gray-50 hover:text-black'
-                  }`
-                }
-              >
-                <Truck className="h-[18px] w-[18px]" />
-                Delivery
-              </NavLink>
-            </li>
-
-            <li className="pt-2">
               <button
                 onClick={() => setIsSettingsOpen(!isSettingsOpen)}
                 className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-[13px] font-medium text-gray-600 hover:bg-gray-50 hover:text-black transition-colors"
@@ -389,137 +370,41 @@ className={({ isActive }) =>
               </button>
 
               {isSettingsOpen && (
-                <ul className="mt-1 ml-4 pl-4 border-l border-gray-200 space-y-1">
-                  <li>
-                    <NavLink
-                      to="/settings?tab=general"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      className={({ isActive, isPending }) => {
-                        const isCurrentTab = window.location.search === '?tab=general' || window.location.search === '';
-                        const isSettingsPath = window.location.pathname === '/settings';
-                        const isMatch = isSettingsPath && isCurrentTab;
-                        return `flex items-center gap-3 px-3 py-2 rounded-lg text-[12px] font-medium transition-colors ${isMatch ? 'bg-gray-100 text-black' : 'text-gray-500 hover:bg-gray-50 hover:text-black'
-                          }`;
-                      }}
-                    >
-                      <Store className="h-[18px] w-[18px]" />
-                      General
-                    </NavLink>
-                  </li>
-                  <li>
-                    <NavLink
-                      to="/settings?tab=hours"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      className={({ isActive }) => {
-                        const isMatch = window.location.pathname === '/settings' && window.location.search === '?tab=hours';
-                        return `flex items-center gap-3 px-3 py-2 rounded-lg text-[12px] font-medium transition-colors ${isMatch ? 'bg-gray-100 text-black' : 'text-gray-500 hover:bg-gray-50 hover:text-black'
-                          }`;
-                      }}
-                    >
-                      <Clock className="h-[18px] w-[18px]" />
-                      Horarios
-                    </NavLink>
-                  </li>
-                  <li>
-                    <NavLink
-                      to="/settings?tab=staff"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      className={({ isActive }) => {
-                        const isMatch = window.location.pathname === '/settings' && window.location.search === '?tab=staff';
-                        return `flex items-center gap-3 px-3 py-2 rounded-lg text-[12px] font-medium transition-colors ${isMatch ? 'bg-gray-100 text-black' : 'text-gray-500 hover:bg-gray-50 hover:text-black'
-                          }`;
-                      }}
-                    >
-                      <User className="h-[18px] w-[18px]" />
-                      Equipo
-                    </NavLink>
-                  </li>
-                  <li>
-                    <NavLink
-                      to="/settings?tab=printers"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      className={({ isActive }) => {
-                        const isMatch = window.location.pathname === '/settings' && window.location.search === '?tab=printers';
-                        return `flex items-center gap-3 px-3 py-2 rounded-lg text-[12px] font-medium transition-colors ${isMatch ? 'bg-gray-100 text-black' : 'text-gray-500 hover:bg-gray-50 hover:text-black'
-                          }`;
-                      }}
-                    >
-                      <Printer className="h-[18px] w-[18px]" />
-                      Impresoras
-                    </NavLink>
-                  </li>
-                  <li>
-                    <NavLink
-                      to="/settings?tab=payments"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      className={({ isActive }) => {
-                        const isMatch = window.location.pathname === '/settings' && window.location.search === '?tab=payments';
-                        return `flex items-center gap-3 px-3 py-2 rounded-lg text-[12px] font-medium transition-colors ${isMatch ? 'bg-gray-100 text-black' : 'text-gray-500 hover:bg-gray-50 hover:text-black'
-                          }`;
-                      }}
-                    >
-                      <CreditCard className="h-[18px] w-[18px]" />
-                      Pasarelas de pago
-                    </NavLink>
-                  </li>
-                  {['owner', 'admin', 'manager'].includes(role) && (
-                    <li>
-                      <NavLink
-                        to="/settings?tab=emails"
-                        onClick={() => setIsMobileMenuOpen(false)}
-                        className={({ isActive }) => {
-                          const isMatch = window.location.pathname === '/settings' && window.location.search === '?tab=emails';
-                          return `flex items-center gap-3 px-3 py-2 rounded-lg text-[12px] font-medium transition-colors ${isMatch ? 'bg-gray-100 text-black' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`;
-                        }}
-                      >
-                        <Mail className="h-[18px] w-[18px]" />
-                        Correos
-                      </NavLink>
-                    </li>
-                  )}
-                  <li>
-                    <NavLink
-                      to="/settings?tab=coupons"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      className={({ isActive }) => {
-                        const isMatch = window.location.pathname === '/settings' && window.location.search === '?tab=coupons';
-                        return `flex items-center gap-3 px-3 py-2 rounded-lg text-[12px] font-medium transition-colors ${isMatch ? 'bg-gray-100 text-black' : 'text-gray-500 hover:bg-gray-50 hover:text-black'
-                          }`;
-                      }}
-                    >
-                      <Tag className="h-[18px] w-[18px]" />
-                      Cupones
-                    </NavLink>
-                  </li>
-                  <li>
-                    <NavLink
-                      to="/shifts-settings"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      className={({ isActive }) =>
-                        `flex items-center gap-3 px-3 py-2 rounded-lg text-[12px] font-medium transition-colors ${isActive ? 'bg-gray-100 text-black' : 'text-gray-500 hover:bg-gray-50 hover:text-black'
-                        }`
-                      }
-                    >
-                      <DollarSign className="h-[18px] w-[18px]" />
-                      Caja y turnos
-                    </NavLink>
-                  </li>
-                  {organization?.dine_in_enabled === true && (
-                    <li>
-                      <NavLink
-                        to="/tables"
-                        onClick={() => setIsMobileMenuOpen(false)}
-                        className={({ isActive }) =>
-                          `flex items-center gap-3 px-3 py-2 rounded-lg text-[12px] font-medium transition-colors ${isActive ? 'bg-gray-100 text-black' : 'text-gray-500 hover:bg-gray-50 hover:text-black'
-                          }`
-                        }
-                      >
-                        <LayoutGrid className="h-[18px] w-[18px]" />
-                        Zonas y mesas
-                      </NavLink>
-                    </li>
-                  )}
-                </ul>
+                <div className="mt-1 ml-4 pl-4 border-l border-gray-200 space-y-3">
+                  <NavLink
+                    to="/settings"
+                    end
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className={({ isActive }) => `flex items-center gap-3 px-3 py-2 rounded-lg text-[12px] font-medium transition-colors ${isActive && !location.search ? 'bg-gray-100 text-black' : 'text-gray-500 hover:bg-gray-50 hover:text-black'}`}
+                  >
+                    <LayoutList className="h-[18px] w-[18px]" aria-hidden="true" />
+                    Todas las opciones
+                  </NavLink>
+                  {visibleSettingsGroups({ role, organization }).map((group) => (
+                    <div key={group.key}>
+                      <p className="px-3 pb-1 pt-1 text-[11px] font-semibold text-gray-400">{group.label}</p>
+                      <ul className="space-y-0.5">
+                        {group.items.map((item) => {
+                          const Icon = item.icon;
+                          const isMatch = activeSettingsItem?.key === item.key;
+                          return (
+                            <li key={item.key}>
+                              <NavLink
+                                to={item.to}
+                                onClick={() => setIsMobileMenuOpen(false)}
+                                aria-current={isMatch ? 'page' : undefined}
+                                className={`flex items-center gap-3 px-3 py-2 rounded-lg text-[12px] font-medium transition-colors ${isMatch ? 'bg-gray-100 text-black' : 'text-gray-500 hover:bg-gray-50 hover:text-black'}`}
+                              >
+                                <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                                {item.label}
+                              </NavLink>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
               )}
             </li>
           </ul>
@@ -593,10 +478,11 @@ className={({ isActive }) =>
         <div
           className={`min-h-0 flex-1 overflow-y-auto overscroll-contain relative touch-pan-y [\\-webkit-overflow-scrolling:touch] ${isMobileMenuOpen ? 'overflow-hidden' : ''}`}
         >
-          <Breadcrumbs
+          {/* Configuración renderiza su breadcrumb dentro de SettingsPage, alineado al título. */}
+          {!activeSettingsItem && <Breadcrumbs
             items={getBreadcrumbs(location.pathname, location.search)}
             className="mx-auto w-full max-w-[1280px] px-6 pt-4 md:px-8"
-          />
+          />}
           <Outlet />
         </div>
       </main>

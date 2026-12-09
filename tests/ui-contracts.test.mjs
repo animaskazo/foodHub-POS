@@ -187,3 +187,61 @@ test('paid subscriptions can only be cancelled safely at period end by business 
   assert.match(migration, /subscription_cancellation_events/);
   assert.match(migration, /enable row level security/);
 });
+
+test('every settings screen resolves to a Configuración breadcrumb from the shared nav config', async () => {
+  const { getBreadcrumbs } = await server.ssrLoadModule('/src/components/ui/Breadcrumbs.jsx');
+  const { SETTINGS_ITEMS } = await server.ssrLoadModule('/src/components/settings/settingsNav.js');
+  for (const item of SETTINGS_ITEMS) {
+    const crumbs = getBreadcrumbs(item.to);
+    assert.equal(crumbs[0]?.label, 'Configuración', item.key);
+    assert.equal(crumbs[1]?.label, item.label, item.key);
+  }
+  assert.equal(getBreadcrumbs('/settings/reviews')[1].label, 'Reseñas');
+  assert.equal(getBreadcrumbs('/settings/reviews')[0].to, '/settings');
+  assert.deepEqual(getBreadcrumbs('/settings'), []);
+});
+
+test('legacy settings URLs redirect to /settings/<section>', async () => {
+  const { legacySettingsTarget } = await server.ssrLoadModule('/src/components/settings/settingsNav.js');
+  assert.equal(legacySettingsTarget('/settings', '?tab=staff'), '/settings/team');
+  assert.equal(legacySettingsTarget('/settings', ''), null); // vista inicial
+  assert.equal(legacySettingsTarget('/settings', '?tab=general'), '/settings/general');
+  assert.equal(legacySettingsTarget('/delivery'), '/settings/delivery');
+  assert.equal(legacySettingsTarget('/shifts-settings'), '/settings/shifts');
+  assert.equal(legacySettingsTarget('/tables'), '/settings/tables');
+});
+
+test('every settings nav item has a route page', () => {
+  const app = fs.readFileSync('src/App.jsx', 'utf8');
+  for (const key of ['general', 'hours', 'team', 'payments', 'coupons', 'shifts', 'delivery', 'tables', 'printers', 'emails', 'reviews']) {
+    assert.match(app, new RegExp(`\\b${key}: \\w+`), key);
+  }
+});
+
+test('settings sections keep a visible h1 → h2 → h3 hierarchy', async () => {
+  const { SettingsCard, SettingsBlock } = await server.ssrLoadModule('/src/components/settings/SettingsPrimitives.jsx');
+  const html = render(SettingsCard, { title: 'Klap' }, React.createElement(SettingsBlock, { title: 'Credenciales' }, 'x'));
+  assert.match(html, /<h2 class="[^"]*text-lg[^"]*">Klap<\/h2>/);
+  assert.match(html, /<h3 class="[^"]*text-sm[^"]*">Credenciales<\/h3>/);
+});
+
+test('all settings views share one content width', () => {
+  const primitives = fs.readFileSync('src/components/settings/SettingsPrimitives.jsx', 'utf8');
+  assert.match(primitives, /mx-auto w-full max-w-4xl/);
+  for (const file of ['src/pages/DeliverySettingsView.jsx', 'src/pages/TablesSettingsView.jsx', 'src/pages/ShiftsSettingsView.jsx',
+    ...fs.readdirSync('src/pages/settings').map((f) => `src/pages/settings/${f}`)]) {
+    const src = fs.readFileSync(file, 'utf8');
+    assert.match(src, /<SettingsPage\b/, file);
+    assert.doesNotMatch(src, /max-w-7xl|\bwide\b/, file);
+  }
+});
+
+test('the sticky save bar sits above page content and maps, below modals', () => {
+  const primitives = fs.readFileSync('src/components/settings/SettingsPrimitives.jsx', 'utf8');
+  assert.match(primitives, /sticky bottom-4 z-\[45\]/);
+  // Los mapas Leaflet usan z-index 400+: su contenedor debe aislar las capas.
+  for (const file of ['src/components/admin/DeliveryMap.jsx', 'src/components/admin/StoreLocationPicker.jsx', 'src/components/pos/AddressMap.jsx']) {
+    assert.match(fs.readFileSync(file, 'utf8'), /\b(isolate|z-0|z-10)\b/, file);
+  }
+  assert.match(fs.readFileSync('src/components/ui/Modal.jsx', 'utf8'), /fixed inset-0 z-50/);
+});

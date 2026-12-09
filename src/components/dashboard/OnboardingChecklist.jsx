@@ -109,7 +109,7 @@ const OnboardingChecklist = ({ onStatusChange }) => {
       title: 'Logo y descripción',
       desc: 'Sube el logo y cuenta qué vende tu negocio.',
       done: !!shown?.brand,
-      href: '/settings?tab=general',
+      href: '/settings/general',
       cta: 'Subir logo',
     },
     {
@@ -120,7 +120,7 @@ const OnboardingChecklist = ({ onStatusChange }) => {
       done: !!shown?.place,
       // La dirección vive en la pestaña General y los horarios en la de
       // Horarios: el botón lleva directo a lo que falte.
-      href: shown?.missingAddress ? '/settings?tab=general' : '/settings?tab=hours',
+      href: shown?.missingAddress ? '/settings/general' : '/settings/hours',
       cta: 'Agregar dirección y horarios',
     },
     {

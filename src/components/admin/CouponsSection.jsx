@@ -1,4 +1,5 @@
 import { SettingsOptionRow } from '@/components/ui/SettingsOptionRow';
+import { SectionLoader } from '@/components/ui/Spinner';
 import { IconButton } from '@/components/ui/IconButton';
 import React, { useState, useEffect } from 'react';
 import { Loader2, Plus, Trash2, Check, Tag, CalendarIcon, Percent, DollarSign, Search, Copy, X, Pencil } from 'lucide-react';
@@ -9,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Switch } from '@/components/ui/switch';
+import { saveInstantly } from '@/components/settings/settingsSave';
 import Modal from '@/components/ui/Modal';
 
 const CouponsSection = ({ orgId }) => {
@@ -134,12 +136,9 @@ const CouponsSection = ({ orgId }) => {
   };
 
   const handleToggleActive = async (coupon) => {
-    try {
-      await updateCoupon(coupon.id, { is_active: !coupon.is_active });
-      await loadCoupons();
-    } catch (err) {
-      console.error('Error toggling coupon:', err);
-    }
+    const ok = await saveInstantly(() => updateCoupon(coupon.id, { is_active: !coupon.is_active }),
+      { successMessage: coupon.is_active ? 'Cupón desactivado' : 'Cupón activado' });
+    if (ok) await loadCoupons();
   };
 
   const handleCopyCode = async (code) => {
@@ -161,29 +160,28 @@ const CouponsSection = ({ orgId }) => {
 
   // ── Loading ───────────────────────────────────────────────
   if (loading) {
-    return (
-      <Loader2 className="h-6 w-6 animate-spin" />
-    );
+    return <SectionLoader />;
   }
 
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <div className="flex flex-col gap-3">
-        <div className="relative w-full">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4" />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative w-full sm:flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4" aria-hidden="true" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por código..."
-            className="w-full pl-9 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl text-base sm:text-sm outline-none focus:ring-2 focus:ring-black transition-all placeholder:text-gray-400"
+            placeholder="Buscar por código…"
+            aria-label="Buscar cupón por código"
+            className="h-11 w-full rounded-xl border border-gray-300 bg-white pl-9 pr-4 text-base outline-none transition-all placeholder:text-gray-400 focus:ring-2 focus:ring-black sm:text-sm"
           />
         </div>
         <Button
           size="sm"
           onClick={openCreate}
-          className="w-full sm:w-auto self-start"
+          className="w-full sm:w-auto"
         >
           <Plus  aria-hidden="true" />
           Crear cupón
@@ -236,7 +234,7 @@ const CouponsSection = ({ orgId }) => {
                         {copiedCode === coupon.code ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                       </Button>
                     </div>
-                    <Switch checked={coupon.is_active} onCheckedChange={() => handleToggleActive(coupon)} />
+                    <Switch aria-label={`Activar cupón ${coupon.code}`} checked={coupon.is_active} onCheckedChange={() => handleToggleActive(coupon)} />
                   </div>
                   <div className="mt-4 grid grid-cols-3 gap-2">
                     <div><p className="text-xs text-gray-500">Descuento</p><p className="mt-1 font-semibold text-gray-900">{coupon.type === 'percentage' ? `${coupon.value}%` : `$${fmt(coupon.value)}`}</p></div>
@@ -262,7 +260,7 @@ const CouponsSection = ({ orgId }) => {
                   <span className="text-sm font-bold text-gray-900">{coupon.type === 'percentage' ? `${coupon.value}%` : `$${fmt(coupon.value)}`}</span>
                   <span className="text-sm text-gray-600">{coupon.used_count || 0}{coupon.max_uses ? ` / ${coupon.max_uses}` : ''}</span>
                   <span className={`text-sm ${isExpired ? 'text-red-500 font-medium' : 'text-gray-500'}`}>{coupon.expires_at ? new Date(coupon.expires_at).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' }) : '—'}</span>
-                  <div className="flex justify-center"><Switch checked={coupon.is_active} onCheckedChange={() => handleToggleActive(coupon)} /></div>
+                  <div className="flex justify-center"><Switch aria-label={`Activar cupón ${coupon.code}`} checked={coupon.is_active} onCheckedChange={() => handleToggleActive(coupon)} /></div>
                   <div className="flex items-center justify-end gap-1.5"><IconButton variant="ghost" size="icon" onClick={() => openEdit(coupon)} title="Editar" label="Editar"><Pencil aria-hidden="true" /></IconButton><IconButton variant="destructive" size="icon" onClick={() => setConfirmDelete(coupon)} title="Eliminar" label="Eliminar"><Trash2 aria-hidden="true" /></IconButton></div>
                 </div>
               );

@@ -45,7 +45,7 @@ const DeliveryMap = ({ lat, lng, storeAddress = '', polygon, zones = [], activeZ
   const polyPositions = (polygon || []).map(p => [p.lat, p.lng]);
 
   return (
-    <div className="relative w-full h-[420px] rounded-xl overflow-hidden border-2 border-gray-200 flex flex-col shadow-sm">
+    <div className="relative isolate w-full h-[420px] rounded-xl overflow-hidden border-2 border-gray-200 flex flex-col shadow-sm">
       <div className="absolute top-4 right-4 z-[1000] flex flex-col gap-2 pointer-events-none items-end">
         {isDrawingMode && (
           <div className="pointer-events-auto bg-white rounded-lg border border-gray-200 p-1 flex gap-1 shadow-md">
