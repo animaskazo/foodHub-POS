@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../components/AuthContext';
 import { activateDueScheduledOrders } from '../services/orderService';
@@ -18,9 +18,7 @@ import {
   ChevronUp,
   Info,
   List,
-  Columns3,
-  ArrowRight,
-  X
+  Columns3
 } from 'lucide-react';
 import { InlineSpinner } from '@/components/ui/Spinner';
 import PageHeader from '../components/ui/PageHeader';
@@ -28,6 +26,9 @@ import { Button } from '@/components/ui/button';
 import PrepTimeSelector from '../components/ui/PrepTimeSelector';
 import StockNotifications from '../components/StockNotifications';
 import OnboardingChecklist from '../components/dashboard/OnboardingChecklist';
+import { FeatureAnnouncement } from '@/components/announcements/FeatureAnnouncement';
+import { ReviewsAnnouncementArt } from '@/components/announcements/ReviewsAnnouncementArt';
+import { nextAnnouncement, markAnnouncementSeen } from '@/components/announcements/announcements';
 import TransactionList from '../components/pos/TransactionList';
 import PrintableReceipt from '../components/pos/PrintableReceipt';
 import Sparkline from '../components/ui/Sparkline';
@@ -68,7 +69,6 @@ const toLocalDateStr = (date) => {
   return `${y}-${m}-${d}`
 }
 
-const DAILY_BOARD_WELCOME_KEY = 'foodhub-daily-board-welcome-v1';
 
 const MobileMetricsSlider = ({ children }) => {
   const [active, setActive] = useState(0);
@@ -121,7 +121,8 @@ const MobileMetricsSlider = ({ children }) => {
 };
 
 const DashboardView = () => {
-  const { organization, loading: authLoading } = useAuth();
+  const { organization, loading: authLoading, role, isSuperAdmin } = useAuth();
+  const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
   const [totalVisits, setTotalVisits] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -130,7 +131,8 @@ const DashboardView = () => {
   const [showScheduled, setShowScheduled] = useState(false);
   const [kitchenStatusFilter, setKitchenStatusFilter] = useState('all'); // all, pending, preparing, ready, delivered, cancelled
   const [dailyRecordLayout, setDailyRecordLayout] = useState('table');
-  const [showDailyBoardWelcome, setShowDailyBoardWelcome] = useState(false);
+  // Anuncios de funciones nuevas: uno a la vez, en el orden de announcements.js.
+  const [announcement, setAnnouncement] = useState(null);
   const [activePreset, setActivePreset] = useState('today');
   const [rangeFrom, setRangeFrom] = useState(null);
   const [rangeTo, setRangeTo] = useState(null);
@@ -150,18 +152,27 @@ const DashboardView = () => {
   const lastColumnNavigationRef = useRef(0);
 
   useEffect(() => {
-    if (!window.localStorage.getItem(DAILY_BOARD_WELCOME_KEY)) {
-      setShowDailyBoardWelcome(true);
-    }
-  }, []);
+    setAnnouncement(nextAnnouncement({ role, isSuperAdmin }));
+  }, [role, isSuperAdmin]);
 
-  const closeDailyBoardWelcome = (openColumns = false) => {
-    window.localStorage.setItem(DAILY_BOARD_WELCOME_KEY, 'seen');
-    setShowDailyBoardWelcome(false);
-    if (openColumns) {
-      setKitchenStatusFilter('all');
-      setDailyRecordLayout('columns');
-    }
+  // Marca el anuncio como visto y, si se cierra sin acción, pasa al siguiente pendiente.
+  const closeAnnouncement = useCallback(() => {
+    if (!announcement) return;
+    markAnnouncementSeen(announcement);
+    setAnnouncement(nextAnnouncement({ role, isSuperAdmin }));
+  }, [announcement, role, isSuperAdmin]);
+
+  const openReviews = () => {
+    markAnnouncementSeen(announcement);
+    setAnnouncement(null);
+    navigate('/reports?vista=resenas');
+  };
+
+  const openDailyBoard = () => {
+    markAnnouncementSeen(announcement);
+    setAnnouncement(null);
+    setKitchenStatusFilter('all');
+    setDailyRecordLayout('columns');
   };
 
   const moveDailyColumn = useCallback((direction) => {
@@ -1026,53 +1037,39 @@ const DashboardView = () => {
       </div>
 
 
-      {showDailyBoardWelcome && (
-        <div
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-gray-950/35 p-4 backdrop-blur-md"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) closeDailyBoardWelcome(false);
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="daily-board-welcome-title"
-            aria-describedby="daily-board-welcome-description"
-            className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-white/70 bg-white shadow-2xl"
-          >
-            <button
-              type="button"
-              onClick={() => closeDailyBoardWelcome(false)}
-              aria-label="Cerrar bienvenida"
-              className="absolute right-4 top-4 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-gray-600 shadow-sm transition hover:bg-white hover:text-gray-900"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <img
-              src="/images/daily-orders-board.jpg"
-              alt="Pedidos organizados en columnas por estado, con canal y tipo de despacho"
-              className="aspect-[3/2] w-full object-cover"
-            />
-            <div className="px-6 pb-6 pt-5 sm:px-8 sm:pb-8">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gray-500">Nueva vista</span>
-              <h2 id="daily-board-welcome-title" className="mt-2 text-2xl font-semibold tracking-tight text-gray-900">
-                Tus pedidos, organizados por estado
-              </h2>
-              <p id="daily-board-welcome-description" className="mt-2 text-sm leading-6 text-gray-600">
-                Revisa lo recibido, lo que está en preparación y lo listo o entregado. En el celular, desliza para avanzar de una columna a otra.
+      {announcement?.id === 'reviews' && (
+        <FeatureAnnouncement
+          eyebrow="Nuevo"
+          title="Conoce lo que opinan tus clientes"
+          description={(
+            <>
+              <p>Después de cada pedido enviamos un correo para que el cliente califique su experiencia con estrellas y un comentario.</p>
+              <p className="mt-2">
+                Revisa las reseñas en Reportes y ajusta cuándo se envían en{' '}
+                <Link to="/settings/reviews" onClick={closeAnnouncement} className="font-semibold text-gray-900 underline underline-offset-4">Configuración → Reseñas</Link>.
               </p>
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                <Button type="button" onClick={() => closeDailyBoardWelcome(true)} className="gap-2">
-                  Ver nueva vista
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Button>
-                <Button type="button" variant="ghost" onClick={() => closeDailyBoardWelcome(false)}>
-                  Más tarde
-                </Button>
-              </div>
-            </div>
-          </section>
-        </div>
+            </>
+          )}
+          media={<ReviewsAnnouncementArt />}
+          primaryLabel="Ver reseñas"
+          onPrimary={openReviews}
+          onClose={closeAnnouncement}
+          closeLabel="Cerrar anuncio de reseñas"
+        />
+      )}
+
+      {announcement?.id === 'daily-board' && (
+        <FeatureAnnouncement
+          eyebrow="Nueva vista"
+          title="Tus pedidos, organizados por estado"
+          description="Revisa lo recibido, lo que está en preparación y lo listo o entregado. En el celular, desliza para avanzar de una columna a otra."
+          image="/images/daily-orders-board.jpg"
+          imageAlt="Pedidos organizados en columnas por estado, con canal y tipo de despacho"
+          primaryLabel="Ver nueva vista"
+          onPrimary={openDailyBoard}
+          onClose={closeAnnouncement}
+          closeLabel="Cerrar bienvenida"
+        />
       )}
     </div>
   );

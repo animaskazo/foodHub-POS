@@ -245,3 +245,20 @@ test('the sticky save bar sits above page content and maps, below modals', () =>
   }
   assert.match(fs.readFileSync('src/components/ui/Modal.jsx', 'utf8'), /fixed inset-0 z-50/);
 });
+
+test('feature announcements show one at a time: reviews first, only for business roles', async () => {
+  const store = new Map();
+  globalThis.window = { localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) } };
+  try {
+    const { nextAnnouncement, markAnnouncementSeen } = await server.ssrLoadModule('/src/components/announcements/announcements.js');
+    const first = nextAnnouncement({ role: 'owner' });
+    assert.equal(first.id, 'reviews');
+    assert.equal(nextAnnouncement({ role: 'cashier' }).id, 'daily-board');
+    markAnnouncementSeen(first);
+    assert.equal(nextAnnouncement({ role: 'owner' }).id, 'daily-board');
+    markAnnouncementSeen(nextAnnouncement({ role: 'owner' }));
+    assert.equal(nextAnnouncement({ role: 'owner' }), null);
+  } finally {
+    delete globalThis.window;
+  }
+});
