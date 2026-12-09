@@ -14,6 +14,7 @@ const DEFAULTS = {
   require_starting_cash: true,
   require_ending_cash: true,
   auto_print_z_report: false,
+  allow_custom_amount: true,
 };
 
 const GROUPS = [
@@ -71,8 +72,16 @@ const ShiftsSettingsView = () => {
   return (
     <SettingsPage
       title="Caja y turnos"
-      description="Controla la apertura y cierre de caja de tu negocio."
+      description="Controla la apertura y cierre de caja y qué puede cobrar el vendedor en el POS."
     >
+      <SettingsCard title="Punto de venta" description="Opciones de cobro en el POS. Se guardan al instante.">
+        <SettingsOptionRow
+          title="Permitir monto libre"
+          description="El vendedor puede cobrar un monto que no está en los productos, con una descripción opcional. No pasa por cocina ni descuenta stock."
+          control={renderSwitch('allow_custom_amount')}
+        />
+      </SettingsCard>
+
       <SettingsCard>
         <SettingsOptionRow
           title="Módulo de turnos"

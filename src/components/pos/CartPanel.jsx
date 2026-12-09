@@ -1,5 +1,6 @@
 import React from 'react';
-import { Trash2, Plus, Minus, Monitor, X, Edit2, ChefHat, Tag, Check, ArrowLeftRight, Loader2 } from 'lucide-react';
+import { Trash2, Plus, Minus, Monitor, X, Edit2, ChefHat, Tag, Check, ArrowLeftRight, Loader2, Calculator } from 'lucide-react';
+import { CUSTOM_AMOUNT_NAME } from '../../utils/customAmount';
 import { Separator } from "@/components/ui/separator";
 import { getOpenOrders, sumOpenOrdersTotal } from '../../services/orderService';
 import { Button } from "../ui/button";
@@ -195,7 +196,8 @@ const CartPanel = ({ cartItems = [], dineInEnabled = false, activeTable, onClear
             {items.map((item, index) => {
               const hasVariants = item.variants && item.variants.length > 0 && item.variants.some(v => v.is_active);
               const hasExtras = item.ingredients && item.ingredients.length > 0 && item.ingredients.some(i => i.isExtra);
-              const hasOptions = item.type === 'bundle' || hasVariants || hasExtras;
+              const isCustom = item.type === 'custom';
+              const hasOptions = isCustom || item.type === 'bundle' || hasVariants || hasExtras;
               const baseIngredients = item.ingredients?.filter(i => i.isBase) || [];
 
               const isFirstNewItem = items.some(i => i.isSaved) && !item.isSaved && (index === 0 || items[index - 1].isSaved);
@@ -211,14 +213,21 @@ const CartPanel = ({ cartItems = [], dineInEnabled = false, activeTable, onClear
                   )}
                   <div className="flex items-center gap-3 px-5 py-4 bg-white">
                   {/* Thumbnail */}
-                  <div
-                    className="w-14 h-14 rounded-xl shrink-0 bg-gray-100 bg-cover bg-center"
-                    style={{ backgroundImage: `url(${item.image})` }}
-                  />
+                  {isCustom ? (
+                    <div className="w-14 h-14 rounded-xl shrink-0 bg-gray-100 flex items-center justify-center text-gray-500" title="Monto libre">
+                      <Calculator className="h-6 w-6" aria-hidden="true" />
+                    </div>
+                  ) : (
+                    <div
+                      className="w-14 h-14 rounded-xl shrink-0 bg-gray-100 bg-cover bg-center"
+                      style={{ backgroundImage: `url(${item.image})` }}
+                    />
+                  )}
 
                   {/* Name + Controls */}
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-[14px] leading-snug truncate">{item.name}</p>
+                    {isCustom && item.name !== CUSTOM_AMOUNT_NAME && <p className="text-[11px] text-gray-400 mt-0.5 font-medium">Monto libre</p>}
                     {baseIngredients.length > 0 && (
                       <p className="text-[11px] text-gray-400 mt-0.5 font-medium">
                         {baseIngredients.map(i => i.name).join(', ')}
@@ -289,7 +298,7 @@ const CartPanel = ({ cartItems = [], dineInEnabled = false, activeTable, onClear
                         >
                           <Trash2 className="h-[18px] w-[18px]" />
                         </button>
-                      ) : (
+                      ) : isCustom ? null : (
                         <div className="flex items-center gap-1.5 bg-orange-50 text-orange-600 px-2 py-1 rounded-full border border-orange-200 shadow-sm" title="En preparación en cocina">
                           <ChefHat className="h-3.5 w-3.5" />
                           <span className="text-[9px] font-bold uppercase tracking-wider whitespace-nowrap">En Prep</span>

@@ -262,3 +262,16 @@ test('feature announcements show one at a time: reviews first, only for business
     delete globalThis.window;
   }
 });
+
+test('custom amount lines are saved without product, skip kitchen and stock', async () => {
+  const { createCustomCartItem, orderItemTypeFields, CUSTOM_AMOUNT_NAME } = await server.ssrLoadModule('/src/utils/customAmount.js');
+  const { getCartItemUnitPrice } = await server.ssrLoadModule('/src/utils/cartTotals.js');
+  const blank = createCustomCartItem({ amount: 1500.4, description: '  ' });
+  assert.equal(blank.name, CUSTOM_AMOUNT_NAME);
+  assert.equal(getCartItemUnitPrice(blank), 1500);
+  assert.deepEqual(orderItemTypeFields(blank), { product_id: null, item_type: 'custom', status: 'ready' });
+  const named = createCustomCartItem({ amount: 800, description: 'Bolsa extra' });
+  assert.equal(named.name, 'Bolsa extra');
+  assert.notEqual(named.cartItemId, blank.cartItemId);
+  assert.deepEqual(orderItemTypeFields({ productId: 'p1' }), { product_id: 'p1' });
+});

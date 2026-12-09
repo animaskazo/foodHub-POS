@@ -234,6 +234,8 @@ export const checkInventoryStock = async (cartItems) => {
   const extraIngredientEntries = [];
 
   for (const item of cartItems) {
+    // Los montos libres no son productos: no tienen stock.
+    if (item.type === 'custom') continue;
     const qty = item.quantity || 1;
     const productId = item.productId || item.id;
 

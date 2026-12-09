@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { checkInventoryStock, deductInventoryForOrder } from './inventoryService';
+import { isCustomCartItem, orderItemTypeFields } from '../utils/customAmount';
 import { upsertCustomerForOrder } from './customerService';
 import { getCartItemUnitPrice, getBundleOptionUnitPrice } from '../utils/cartTotals';
 
@@ -65,7 +66,8 @@ export const createOrder = async (cartItems, paymentMethod, orderType, total, su
       branch_id: branchId,
       order_type: dbOrderType,
       delivery_type: deliveryType,
-      status: 'confirmed', 
+      // Una venta solo con montos libres no tiene nada que preparar.
+      status: cartItems.length > 0 && cartItems.every(isCustomCartItem) ? 'ready' : 'confirmed',
       subtotal: subtotal,
       tax_amount: tax,
       total: total,
@@ -104,7 +106,7 @@ export const createOrder = async (cartItems, paymentMethod, orderType, total, su
         .from('order_items')
         .insert({
           order_id: order.id,
-          product_id: item.productId || item.id,
+          ...orderItemTypeFields(item),
           product_name: item.name,
           quantity: item.quantity,
           unit_price: lineUnitPrice,
@@ -663,7 +665,7 @@ export const appendItemsToOrder = async (orderId, newCartItems, additionalTotal,
         .insert({
           order_id: orderId,
           round_no: nextRound,
-          product_id: item.productId || item.id,
+          ...orderItemTypeFields(item),
           product_name: item.name,
           quantity: item.quantity,
           unit_price: lineUnitPrice,
@@ -763,7 +765,8 @@ export const appendItemsToOrder = async (orderId, newCartItems, additionalTotal,
       total: newTotal,
       subtotal: newSubtotal,
       tax_amount: newTax,
-      status: 'confirmed' // Ensures kitchen receives the updated state
+      // Avisa a cocina solo si hay algo que preparar (los montos libres no pasan por cocina).
+      ...(newCartItems.some((i) => !isCustomCartItem(i)) ? { status: 'confirmed' } : {}),
     }).eq('id', orderId);
 
     // 4. Update pending payment amount if it exists

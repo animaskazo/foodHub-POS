@@ -19,6 +19,8 @@
 }
 
 @custom-variant dark (&:is(.dark *));
+/* Escritorio con poca altura (laptops): para compactar modales verticales. */
+@custom-variant short (@media (min-width: 768px) and (max-height: 800px));
 
 @theme {
   --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;

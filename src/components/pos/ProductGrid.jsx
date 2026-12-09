@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Search, Keyboard as KeyboardIcon, X, Menu, ChefHat, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
+import { Search, Keyboard as KeyboardIcon, X, Menu, ChefHat, ChevronLeft, ChevronRight, ChevronDown, Calculator } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useKitchenOrders } from '../../hooks/useKitchenOrders';
 import Keyboard from 'react-simple-keyboard';
@@ -43,7 +43,8 @@ const ProductGrid = ({
   onChangeTable,
   role,
   hasTables = false,
-  logoUrl = null
+  logoUrl = null,
+  onAddCustomAmount = null
 }) => {
   const [categories, setCategories] = useState([{ id: 'all', name: 'Todos' }]);
   const [products, setProducts] = useState([]);
@@ -339,6 +340,21 @@ const ProductGrid = ({
               </button>
             )}
           </div>
+
+          {/* Monto libre: cobrar algo que no está en los productos */}
+          {onAddCustomAmount && (
+            <button
+              type="button"
+              onClick={onAddCustomAmount}
+              aria-label="Agregar monto libre"
+              title="Agregar monto libre"
+              className="flex h-10 md:h-12 shrink-0 items-center justify-center gap-2 rounded-lg md:rounded-xl border border-gray-200 bg-white px-2.5 md:px-4 text-sm font-semibold text-gray-800 shadow-sm transition-colors select-none hover:bg-gray-50 active:scale-[0.98] active:bg-gray-100"
+              style={{ WebkitTapHighlightColor: 'transparent' }}
+            >
+              <Calculator className="h-5 w-5" aria-hidden="true" />
+              <span className="hidden lg:inline">Monto libre</span>
+            </button>
+          )}
 
           {/* Mobile Table Selector */}
           {hasTables && ['waiter', 'owner', 'admin', 'manager'].includes(role) && (

@@ -8,6 +8,8 @@ import PaymentModal from '../components/pos/PaymentModal';
 import TransactionsView from '../components/pos/TransactionsView';
 import PosFloorMap from '../components/pos/PosFloorMap';
 import VariantSelectionModal from '../components/pos/VariantSelectionModal';
+import CustomAmountModal from '../components/pos/CustomAmountModal';
+import { createCustomCartItem, isCustomCartItem } from '../utils/customAmount';
 import BundleSelectionModal from '../components/pos/BundleSelectionModal';
 import Modal from '../components/ui/Modal';
 import ConfirmModal from '../components/ui/ConfirmModal';
@@ -72,6 +74,8 @@ const PosView = () => {
   const [editingCartItem, setEditingCartItem] = useState(null);
   const [selectedProductForBundle, setSelectedProductForBundle] = useState(null);
   const [editingBundleItem, setEditingBundleItem] = useState(null);
+  // Monto libre: null = cerrado, { item: null } = nuevo, { item } = editar línea.
+  const [customAmountModal, setCustomAmountModal] = useState(null);
   const [itemToDelete, setItemToDelete] = useState(null);
   const [isMobileCartOpen, setIsMobileCartOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -188,6 +192,22 @@ const PosView = () => {
         setPosPrintOrder(null);
       });
   }, [posPrintOrder, organization]);
+
+  // Por defecto activo: solo se oculta si el dueño lo apaga en Caja y turnos.
+  const allowCustomAmount = shiftSettings?.allow_custom_amount !== false;
+
+  const handleCustomAmountConfirm = ({ amount, description }) => {
+    const editing = customAmountModal?.item;
+    if (editing) {
+      const updated = createCustomCartItem({ amount, description });
+      setCartItems(prev => prev.map(i => i.cartItemId === editing.cartItemId
+        ? { ...i, name: updated.name, price: updated.price }
+        : i));
+    } else {
+      setCartItems(prev => [...prev, createCustomCartItem({ amount, description })]);
+    }
+    setCustomAmountModal(null);
+  };
 
   const isPosBlocked = !loadingShift && shiftSettings?.shifts_enabled && shiftSettings?.block_pos_when_closed && !currentShift;
   const shiftsEnabled = shiftSettings?.shifts_enabled === true;
@@ -459,6 +479,19 @@ const PosView = () => {
       );
 
       const mappedItems = parents.map(({ item, order }) => {
+        if (item.item_type === 'custom') {
+          return {
+            cartItemId: `saved-${item.id}`,
+            orderId: order.id,
+            productId: null,
+            type: 'custom',
+            name: item.product_name,
+            price: Math.round(item.unit_price || 0),
+            quantity: item.quantity,
+            selectedIngredients: [],
+            isSaved: true
+          };
+        }
         const variantInfo = item.order_item_variants?.[0];
         const variant = variantInfo ? { id: variantInfo.variant_option_id, name: variantInfo.variant_option_name, price_modifier: variantInfo.price_modifier } : null;
 
@@ -862,6 +895,7 @@ const PosView = () => {
                 role={role}
                 hasTables={hasTables}
                 logoUrl={organization?.logo_url}
+                onAddCustomAmount={allowCustomAmount ? () => setCustomAmountModal({ item: null }) : null}
               />
 
               {/* Floating Cart Button for Mobile — se oculta con el carrito
@@ -909,6 +943,10 @@ const PosView = () => {
                 onChangeTableMobile={() => setIsTableModalOpen(true)}
                 taxRate={taxRate}
                 onItemClick={(item) => {
+                  if (isCustomCartItem(item)) {
+                    setCustomAmountModal({ item });
+                    return;
+                  }
                   if (item.type === 'bundle') {
                     setSelectedProductForBundle(item);
                     setEditingBundleItem(item);
@@ -1094,6 +1132,17 @@ const PosView = () => {
           await updateOrderCustomer(id, name, phone);
         }}
         onGenerateTicket={generateTicket}
+      />
+
+      <CustomAmountModal
+        isOpen={customAmountModal !== null}
+        initialItem={customAmountModal?.item || null}
+        onClose={() => setCustomAmountModal(null)}
+        onConfirm={handleCustomAmountConfirm}
+        onDelete={(cartItemId) => {
+          handleRemove(cartItemId);
+          setCustomAmountModal(null);
+        }}
       />
 
       <VariantSelectionModal
