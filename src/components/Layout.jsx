@@ -222,8 +222,9 @@ className={({ isActive }) =>
                 className={({ isActive }) => `flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors ${isActive ? 'bg-gray-100 text-black' : 'text-gray-600 hover:bg-gray-50 hover:text-black'}`}
               >
                 <span className="flex items-center gap-3"><CreditCard className="h-[18px] w-[18px]" />Suscripción</span>
-                <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${subscription.isTrial ? 'bg-amber-100 text-amber-900' : subscription.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`}>
-                  {subscription.isFree ? 'Plan de cortesía' : subscription.isTrial ? `${subscription.daysLeft} días` : subscription.isActive ? 'Activa' : 'Vencida'}
+                {/* Solo dos estados en el menú: el detalle (cortesía, prueba, primer cobro, plan) está en Suscripción. */}
+                <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${subscription.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`}>
+                  {subscription.isActive ? 'Activa' : 'Vencida'}
                 </span>
               </NavLink>
             </li>

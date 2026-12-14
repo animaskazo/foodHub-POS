@@ -127,7 +127,7 @@ export default function OrgResumeSubscription({ organizationId }) {
               <span className="text-sm text-gray-500">
                 {immediate
                   ? 'Sin fecha: Flow cobra hoy mismo.'
-                  : `Hasta esa fecha el cliente mantiene el acceso. ${record.current_period_end ? `Su período pagado termina el ${formatDate(record.current_period_end)}.` : ''}`}
+                  : `El cliente se ve como activo y mantiene el acceso hasta 3 días después del primer cobro. ${record.current_period_end ? `Su período pagado termina el ${formatDate(record.current_period_end)}.` : ''}`}
               </span>
             </div>
           </div>

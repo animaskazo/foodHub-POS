@@ -22,14 +22,15 @@ Deno.serve(async (req) => {
     }
 
     const { data: subscription, error: subscriptionError } = await sb.from("organization_subscriptions")
-      .select("status, trial_ends_at, free_access, free_access_starts_at, free_access_ends_at")
+      .select("status, trial_ends_at, free_access, free_access_starts_at, free_access_ends_at, resumed_first_charge_at")
       .eq("organization_id", staff.organization_id).maybeSingle();
     if (subscriptionError) throw subscriptionError;
     const trialEnd = subscription?.trial_ends_at ? new Date(subscription.trial_ends_at).getTime() : Number.POSITIVE_INFINITY;
     const freeStart = subscription?.free_access_starts_at ? new Date(subscription.free_access_starts_at).getTime() : Number.NEGATIVE_INFINITY;
     const freeEnd = subscription?.free_access_ends_at ? new Date(subscription.free_access_ends_at).getTime() : Number.POSITIVE_INFINITY;
     const hasCourtesy = Boolean(subscription?.free_access) && freeStart <= Date.now() && freeEnd > Date.now();
-    if (!subscription || subscription.status !== "trialing" || trialEnd > Date.now() || hasCourtesy) {
+    // Una suscripción retomada no es una prueba: si vence es porque el cobro falló.
+    if (!subscription || subscription.status !== "trialing" || trialEnd > Date.now() || hasCourtesy || subscription.resumed_first_charge_at) {
       return json({ error: "Esta cuenta no tiene un período de prueba vencido." }, 409);
     }
 

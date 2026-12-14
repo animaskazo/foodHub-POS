@@ -6,6 +6,8 @@ import {
   flowStatusToLocal,
   isLiveFlowStatus,
   resolveResumeStart,
+  resumeAccessEndsAt,
+  RESUME_GRACE_DAYS,
   startOfChileDay,
 } from '../supabase/functions/_shared/subscription-state.js';
 
@@ -71,4 +73,10 @@ test('retomar rechaza fechas inválidas o demasiado lejanas', () => {
   assert.match(resolveResumeStart({ override: '31-12-2026', now }).error, /no es válida/);
   assert.match(resolveResumeStart({ override: '2027-02-30', now }).error, /no es válida/);
   assert.match(resolveResumeStart({ override: '2028-01-01', now }).error, /no puede superar/);
+});
+
+test('una suscripción retomada mantiene el acceso 3 días después del primer cobro', () => {
+  assert.equal(RESUME_GRACE_DAYS, 3);
+  assert.equal(resumeAccessEndsAt('2026-12-31T03:00:00.000Z'), '2027-01-03T03:00:00.000Z');
+  assert.equal(resumeAccessEndsAt('no es fecha'), null);
 });

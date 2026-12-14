@@ -3,7 +3,7 @@ import { ArrowRight, CalendarDays, CalendarX2, Check, Clock3, CreditCard, Crown,
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../components/AuthContext';
 import { supabase } from '../lib/supabase';
-import { getSubscriptionStatus } from '../services/subscription';
+import { getSubscriptionStatus, isResumedPendingCharge } from '../services/subscription';
 import { toast } from 'sonner';
 import PageHeader from '../components/ui/PageHeader';
 import ConfirmModal from '../components/ui/ConfirmModal';
@@ -365,11 +365,16 @@ export default function SubscriptionView() {
   const pendingNotice = statusMessage ? (
     <SubscriptionNotice tone="warning" icon={Clock3} label="Proceso pendiente" title={subscriptionRecord?.status === 'pending_card' ? 'Completa el registro de tu tarjeta' : 'Estamos esperando la confirmación de Flow'} description={statusMessage} action={pendingAction} />
   ) : null;
-  const canRequestMoreTime = subscription.status === 'expired' && ['owner', 'admin', 'manager'].includes(role);
+  // Retomada y esperando el primer cobro de Flow (puede coincidir con una cortesía vigente).
+  const resumedPending = isResumedPendingCharge(subscriptionRecord);
+  const firstChargeText = billingDateText(subscriptionRecord?.resumed_first_charge_at);
+  const cardText = subscriptionRecord?.flow_card_last4 ? ` a la tarjeta terminada en ${subscriptionRecord.flow_card_last4}` : '';
+  const showPlanDetail = subscriptionRecord?.status === 'active' || subscription.isResumed;
+  const canRequestMoreTime = subscription.status === 'expired' && !resumedPending && ['owner', 'admin', 'manager'].includes(role);
 
   const pageDescription = subscription.isFree
     ? 'Revisa tu cortesía vigente o elige un plan pagado cuando lo necesites.'
-    : subscriptionRecord?.status === 'active'
+    : showPlanDetail
       ? 'Consulta el plan contratado y el estado de tu facturación.'
       : 'Compara los planes disponibles y administra el acceso de tu negocio.';
 
@@ -405,15 +410,24 @@ export default function SubscriptionView() {
             </div>
           </article>
 
+          {resumedPending && (
+            <div className="mt-4">
+              <SubscriptionNotice tone="info" presentation="compact" icon={CalendarDays} label="Suscripción retomada" title={`Tu plan ${subscriptionRecord?.flow_plan_name || ''} continúa al terminar la cortesía. El primer cobro será el ${firstChargeText}${cardText}.`} />
+            </div>
+          )}
+
           <div className="mt-4 grid gap-4 md:grid-cols-3">
             {loading ? <div className="flex justify-center py-16"><Loader2 className="h-7 w-7 animate-spin text-gray-400" /></div> : plansError ? (
               <div className="rounded-xl border bg-white p-8 text-center text-sm text-gray-600"><p>No se pudieron cargar los planes de Flow.</p><button type="button" onClick={retryLoadPlans} className={`${PRIMARY_ACTION_CLASSES} mt-4`}>Reintentar</button></div>
-            ) : availablePlans.map((plan) => <PlanCard key={plan.planId} plan={plan} processing={processing} disabled={!organization?.id || ['pending_card', 'pending_payment', 'active'].includes(subscriptionRecord?.status)} onSubscribe={openFlowCheckout} />)}
+            ) : availablePlans.map((plan) => <PlanCard key={plan.planId} plan={plan} processing={processing} disabled={!organization?.id || resumedPending || ['pending_card', 'pending_payment', 'active'].includes(subscriptionRecord?.status)} onSubscribe={openFlowCheckout} />)}
           </div>
-          {!loading && !plansError && availablePlans.length > 0 && !['pending_card', 'pending_payment', 'active'].includes(subscriptionRecord?.status) && <p className="mt-5 text-center text-sm text-gray-500">Al confirmar un plan pagado en Flow, tu cortesía finalizará inmediatamente.</p>}
+          {!loading && !plansError && availablePlans.length > 0 && !resumedPending && !['pending_card', 'pending_payment', 'active'].includes(subscriptionRecord?.status) && <p className="mt-5 text-center text-sm text-gray-500">Al confirmar un plan pagado en Flow, tu cortesía finalizará inmediatamente.</p>}
         </>
-      ) : subscriptionRecord?.status === 'active' ? (
+      ) : showPlanDetail ? (
         <div className="space-y-5">
+          {subscription.isResumed && (
+            <SubscriptionNotice tone="info" presentation="compact" icon={CalendarDays} label="Suscripción retomada" title={`El primer cobro será el ${firstChargeText}${cardText}.`} description="Mantienes el acceso completo. Después Flow cobrará tu plan automáticamente en cada período." />
+          )}
           <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
             <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
               <div className="flex min-w-0 items-start gap-3.5">
@@ -426,7 +440,7 @@ export default function SubscriptionView() {
                   <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-gray-950">{subscriptionRecord?.flow_plan_name || (currentPlan ? currentPlan.name : 'FoodHub')}</h2>
                   <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                     {subscriptionRecord?.flow_plan_amount && <p className="font-medium text-gray-600">{flowAmountText(subscriptionRecord.flow_plan_amount, subscriptionRecord.flow_plan_currency)} {flowIntervalText({ interval: subscriptionRecord.flow_plan_interval, interval_count: subscriptionRecord.flow_plan_interval_count })}</p>}
-                    {['owner', 'admin'].includes(role) && !subscriptionRecord?.cancel_at_period_end && (
+                    {['owner', 'admin'].includes(role) && !subscription.isResumed && !subscriptionRecord?.cancel_at_period_end && (
                       <>
                         {subscriptionRecord?.flow_plan_amount && <span aria-hidden="true" className="hidden h-4 w-px bg-gray-200 sm:block" />}
                         <button
@@ -442,7 +456,7 @@ export default function SubscriptionView() {
                 </div>
               </div>
               <div className="flex w-full lg:w-auto lg:justify-self-end">
-                {['owner', 'admin', 'manager'].includes(role) && !subscriptionRecord?.cancel_at_period_end && (
+                {['owner', 'admin', 'manager'].includes(role) && !subscription.isResumed && !subscriptionRecord?.cancel_at_period_end && (
                   <button type="button" onClick={() => setShowOtherPlans((value) => !value)} aria-expanded={showOtherPlans} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-900 transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-950 focus-visible:ring-offset-2 sm:w-auto">
                     <Layers3 aria-hidden="true" className="h-4 w-4" />{showOtherPlans ? 'Ocultar planes' : 'Ver otros planes'}
                   </button>
@@ -452,7 +466,7 @@ export default function SubscriptionView() {
 
             <div className="grid border-t border-gray-200 sm:grid-cols-3 sm:divide-x sm:divide-gray-200">
               <div className="flex gap-3 border-b border-gray-200 p-5 sm:border-b-0"><CalendarDays aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-gray-500" /><div><p className="text-xs font-medium uppercase tracking-wide text-gray-500">Suscrito desde</p><p className="mt-1 text-sm font-semibold text-gray-950">{billingDateText(subscriptionRecord?.subscribed_at || subscriptionRecord?.created_at)}</p></div></div>
-              <div className="flex gap-3 border-b border-gray-200 p-5 sm:border-b-0"><Clock3 aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-gray-500" /><div><p className="text-xs font-medium uppercase tracking-wide text-gray-500">Próximo pago</p><p className="mt-1 text-sm font-semibold text-gray-950">{billingDateText(subscriptionRecord?.next_payment_at || subscriptionRecord?.current_period_end)}</p></div></div>
+              <div className="flex gap-3 border-b border-gray-200 p-5 sm:border-b-0"><Clock3 aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-gray-500" /><div><p className="text-xs font-medium uppercase tracking-wide text-gray-500">{subscription.isResumed ? 'Primer cobro' : 'Próximo pago'}</p><p className="mt-1 text-sm font-semibold text-gray-950">{subscription.isResumed ? firstChargeText : billingDateText(subscriptionRecord?.next_payment_at || subscriptionRecord?.current_period_end)}</p></div></div>
               <div className="flex gap-3 p-5"><CreditCard aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-gray-500" /><div><p className="text-xs font-medium uppercase tracking-wide text-gray-500">Medio de pago</p><p className="mt-1 text-sm font-semibold text-gray-950">{subscriptionRecord?.flow_card_last4 ? `${subscriptionRecord.flow_card_type || 'Tarjeta'} •••• ${subscriptionRecord.flow_card_last4}` : 'Registrado en Flow'}</p></div></div>
             </div>
           </section>

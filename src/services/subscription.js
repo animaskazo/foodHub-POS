@@ -11,6 +11,12 @@ export function isComplimentaryAccessActive(subscription, now = Date.now()) {
   return startsAt <= now && endsAt > now;
 }
 
+// Retomada desde SuperAdmin y todavía sin el primer cobro confirmado.
+export function isResumedPendingCharge(subscription) {
+  return Boolean(subscription?.resumed_first_charge_at)
+    && ['trialing', 'pending_payment'].includes(subscription.status);
+}
+
 export function getSubscriptionStatus(subscription) {
   if (isComplimentaryAccessActive(subscription)) {
     const endsAt = subscription.free_access_ends_at
@@ -32,6 +38,21 @@ export function getSubscriptionStatus(subscription) {
   }
   if (subscription.status === 'active') {
     return { state: subscription, daysLeft: 0, isActive: true, isTrial: false, status: subscription.status };
+  }
+  // Suscripción retomada que espera su primer cobro: no es una prueba. Tiene acceso
+  // hasta trial_ends_at (primer cobro + días de gracia) y se muestra como activa.
+  if (isResumedPendingCharge(subscription)) {
+    const end = subscription.trial_ends_at ? new Date(subscription.trial_ends_at).getTime() : 0;
+    const isActive = Date.now() < end;
+    return {
+      state: subscription,
+      daysLeft: 0,
+      isActive,
+      isTrial: false,
+      isResumed: true,
+      firstChargeAt: subscription.resumed_first_charge_at,
+      status: isActive ? subscription.status : 'expired',
+    };
   }
   if (subscription.status === 'trialing') {
     const end = subscription.trial_ends_at ? new Date(subscription.trial_ends_at).getTime() : Date.now() + TRIAL_DAYS * 86400000;

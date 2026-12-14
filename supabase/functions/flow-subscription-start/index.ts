@@ -112,6 +112,8 @@ Deno.serve(async (req) => {
     const { error: saveError } = await sb.from("organization_subscriptions").upsert({
       organization_id: organizationId,
       status: "pending_card",
+      // Un alta nueva no es una suscripción retomada.
+      resumed_first_charge_at: null,
       flow_customer_id: customerId,
       flow_plan_id: planId,
       flow_plan_name: String(plan.name || ""),

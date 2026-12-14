@@ -1,5 +1,5 @@
 import { adminClient, callerId, CORS, FLOW_QA_ORGANIZATION_ID, flowRequest, isFlowQaPlan, isSuperAdmin, json } from "../_shared/flow.ts";
-import { flowDate, resolveResumeStart, startOfChileDay } from "../_shared/subscription-state.js";
+import { flowDate, resolveResumeStart, resumeAccessEndsAt, startOfChileDay } from "../_shared/subscription-state.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const RESUMABLE_STATUSES = ["cancelled", "expired"];
@@ -135,9 +135,13 @@ Deno.serve(async (req) => {
       flow_checkout_url: null,
       last_flow_sync_at: new Date().toISOString(),
     };
-    // Con inicio futuro se usa el mismo modelo que el alta con prueba: el acceso
-    // se mantiene hasta la fecha de inicio y luego Flow cobra el primer importe.
-    if (!start.immediate) update.trial_ends_at = startOfChileDay(String(start.startDate));
+    // El cliente se muestra como activo desde ya. El acceso se mantiene hasta el
+    // primer cobro más unos días de gracia, para que llegue la confirmación de Flow;
+    // al confirmarse el pago, la suscripción pasa a 'active'.
+    const firstChargeAt = start.immediate ? new Date().toISOString() : startOfChileDay(String(start.startDate));
+    if (!firstChargeAt) throw new HttpError("La fecha de inicio no es válida.", 400);
+    update.resumed_first_charge_at = firstChargeAt;
+    update.trial_ends_at = resumeAccessEndsAt(firstChargeAt);
 
     let saveError: unknown = null;
     for (let attempt = 0; attempt < 3; attempt += 1) {

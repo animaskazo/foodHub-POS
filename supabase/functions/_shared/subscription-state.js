@@ -4,6 +4,18 @@
 const CHILE_TZ = 'America/Santiago';
 const MAX_START_HORIZON_DAYS = 92;
 
+// Días de acceso extra tras el primer cobro de una suscripción retomada: Flow cobra
+// durante ese día y la confirmación del pago puede tardar en llegar.
+export const RESUME_GRACE_DAYS = 3;
+
+// Hasta cuándo se mantiene el acceso de una suscripción retomada si el primer
+// cobro todavía no se confirmó.
+export function resumeAccessEndsAt(firstChargeAt) {
+  const date = new Date(firstChargeAt);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Date(date.getTime() + RESUME_GRACE_DAYS * 86400000).toISOString();
+}
+
 // Estados de una suscripción en Flow: 1 activa, 2 en período de prueba (o con
 // inicio futuro), cualquier otro valor (0 inactiva, 4 cancelada) está terminada.
 export const FLOW_LIVE_STATUSES = [1, 2];
