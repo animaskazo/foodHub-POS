@@ -24,20 +24,13 @@ Deno.serve(async (req) => {
     if (!userId) return json({ error: "Debes iniciar sesión." }, 401);
     const body = await req.json().catch(() => ({}));
 
-    // Quién puede retomar: un superadministrador (cualquier negocio) o el dueño/administrador del suyo.
-    let organizationId = "";
-    if (await isSuperAdmin(userId, sb)) {
-      organizationId = String(body.organizationId || "").trim();
-      if (!UUID.test(organizationId)) throw new HttpError("El negocio no es válido.", 400);
-    } else {
-      const { data: staff, error: staffError } = await sb.from("staff")
-        .select("organization_id,role,is_active").eq("id", userId).maybeSingle();
-      if (staffError) throw staffError;
-      if (!staff?.organization_id || staff.is_active === false || !["owner", "admin"].includes(staff.role)) {
-        throw new HttpError("Solo el dueño o un administrador puede retomar la suscripción.", 403);
-      }
-      organizationId = staff.organization_id;
+    // Solo un superadministrador: la fecha del primer cobro define hasta cuándo hay
+    // acceso sin pagar, así que no puede quedar en manos del propio negocio.
+    if (!(await isSuperAdmin(userId, sb))) {
+      throw new HttpError("Solo un superadministrador puede retomar una suscripción.", 403);
     }
+    const organizationId = String(body.organizationId || "").trim();
+    if (!UUID.test(organizationId)) throw new HttpError("El negocio no es válido.", 400);
 
     const { data: local, error: localError } = await sb.from("organization_subscriptions")
       .select("status,flow_customer_id,flow_subscription_id,flow_plan_id,current_period_end")
