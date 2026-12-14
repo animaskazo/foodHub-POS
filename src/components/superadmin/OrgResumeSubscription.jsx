@@ -51,7 +51,10 @@ export default function OrgResumeSubscription({ organizationId }) {
 
   if (loading || !record || !RESUMABLE_STATUSES.includes(record.status)) return null;
 
+  // El dato local de la tarjeta puede faltar aunque Flow la tenga: quien decide es
+  // resume-flow-subscription, que consulta la tarjeta en Flow antes de crear nada.
   const hasCard = Boolean(record.flow_card_last4);
+  const cardText = hasCard ? `la tarjeta terminada en ${record.flow_card_last4}` : 'la tarjeta registrada en Flow';
   const immediate = !startDate;
 
   const resume = async (confirmImmediateCharge = false) => {
@@ -100,19 +103,18 @@ export default function OrgResumeSubscription({ organizationId }) {
           <dt className="text-gray-500">Tarjeta registrada</dt>
           <dd className="flex items-center gap-2 font-medium text-gray-900">
             <CreditCard className="h-4 w-4 text-gray-500" />
-            {hasCard ? `${record.flow_card_type || 'Tarjeta'} terminada en ${record.flow_card_last4}` : 'No hay tarjeta registrada'}
+            {hasCard ? `${record.flow_card_type || 'Tarjeta'} terminada en ${record.flow_card_last4}` : 'Sin datos locales: se verificará en Flow'}
           </dd>
         </div>
       </dl>
 
       {!hasCard && (
         <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
-          Sin tarjeta registrada el cliente debe suscribirse de nuevo desde su pantalla de suscripción.
+          No hay datos de la tarjeta en FoodHub. Al retomar se verifica la tarjeta registrada en Flow: si no existe, no se crea nada y el cliente debe suscribirse de nuevo.
         </p>
       )}
 
-      {hasCard && (
-        <div className="mt-4 space-y-3 border-t pt-4">
+      <div className="mt-4 space-y-3 border-t pt-4">
           <div>
             <label htmlFor={`resume-start-${organizationId}`} className="text-sm font-medium text-gray-900">Fecha del primer cobro</label>
             <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -141,8 +143,8 @@ export default function OrgResumeSubscription({ organizationId }) {
               </p>
               <p className="mt-1 text-sm text-gray-700">
                 {needsImmediateConfirmation || immediate
-                  ? `No hay un período pagado vigente. Flow cobrará ${record.flow_plan_name || 'el plan'} a la tarjeta terminada en ${record.flow_card_last4} en cuanto se cree.`
-                  : `Flow cobrará ${record.flow_plan_name || 'el plan'} a la tarjeta terminada en ${record.flow_card_last4} el ${formatDate(startDate)}, y seguirá cada mes.`}
+                  ? `No hay un período pagado vigente. Flow cobrará ${record.flow_plan_name || 'el plan'} a ${cardText} en cuanto se cree.`
+                  : `Flow cobrará ${record.flow_plan_name || 'el plan'} a ${cardText} el ${formatDate(startDate)}, y seguirá cada mes.`}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button disabled={saving} onClick={() => resume(needsImmediateConfirmation || immediate)}>
@@ -152,8 +154,7 @@ export default function OrgResumeSubscription({ organizationId }) {
               </div>
             </div>
           )}
-        </div>
-      )}
+      </div>
     </section>
   );
 }
