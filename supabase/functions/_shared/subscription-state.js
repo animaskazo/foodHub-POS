@@ -76,6 +76,15 @@ export function startOfChileDay(dateString) {
   return null;
 }
 
+// Instante de una fecha de Flow que puede venir como día (YYYY-MM-DD, se toma la
+// medianoche de Chile) o como fecha y hora sin zona (hora de Chile).
+export function flowStartInstant(value) {
+  if (!value) return null;
+  const text = String(value).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return startOfChileDay(text);
+  return flowDate(text);
+}
+
 // Decide cuándo empieza a cobrar la suscripción nueva al retomar.
 //  - Por defecto, el día en que termina el período ya pagado (hora de Chile).
 //  - `override` permite fijar otra fecha (YYYY-MM-DD).

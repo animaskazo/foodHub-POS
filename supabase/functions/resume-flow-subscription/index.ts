@@ -1,5 +1,5 @@
 import { adminClient, callerId, CORS, FLOW_QA_ORGANIZATION_ID, flowRequest, isFlowQaPlan, isSuperAdmin, json } from "../_shared/flow.ts";
-import { flowDate, resolveResumeStart, resumeAccessEndsAt, startOfChileDay } from "../_shared/subscription-state.js";
+import { chileDate, flowDate, flowStartInstant, resolveResumeStart, resumeAccessEndsAt, startOfChileDay } from "../_shared/subscription-state.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const RESUMABLE_STATUSES = ["cancelled", "expired"];
@@ -56,53 +56,80 @@ Deno.serve(async (req) => {
       throw new HttpError("El cliente no tiene una tarjeta registrada en Flow. Debe registrarla de nuevo desde la pantalla de suscripción.");
     }
 
-    // 2. No puede haber otra suscripción viva o morosa (evita el doble cobro y repeticiones del clic).
+    // 2. Suscripciones vigentes del cliente en Flow. Con pagos vencidos no se retoma.
+    //    Si hay una sola vigente que FoodHub no tiene guardada (un retomar anterior la
+    //    creó en Flow pero no se pudo guardar), se registra esa en vez de crear otra.
     const existing = await flowRequest("customer/getSubscriptions", "GET", {
       customerId: String(local.flow_customer_id), start: 0, limit: 100,
     });
     const subscriptions: Record<string, unknown>[] = Array.isArray(existing.data) ? existing.data : [];
-    const blocking = subscriptions.find((item) => [1, 2].includes(Number(item.status)) || Number(item.morose) === 1);
-    if (blocking) {
-      throw new HttpError(
-        Number(blocking.morose) === 1
-          ? "El cliente tiene pagos vencidos en Flow. Debe regularizarlos antes de retomar."
-          : "El cliente ya tiene una suscripción vigente en Flow. Sincroniza su estado antes de continuar.",
-      );
+    const live = subscriptions.filter((item) => [1, 2].includes(Number(item.status)) || Number(item.morose) === 1);
+    if (live.some((item) => Number(item.morose) === 1)) {
+      throw new HttpError("El cliente tiene pagos vencidos en Flow. Debe regularizarlos antes de retomar.");
+    }
+    let recovered: Record<string, unknown> | null = null;
+    if (live.length > 0) {
+      const liveId = String(live[0].subscriptionId || live[0].id || "");
+      if (live.length > 1 || !liveId || liveId === String(local.flow_subscription_id || "")) {
+        throw new HttpError("El cliente ya tiene una suscripción vigente en Flow. Sincroniza su estado antes de continuar.");
+      }
+      recovered = await flowRequest("subscription/get", "GET", { subscriptionId: liveId });
+      if (String(recovered.subscriptionId || "") !== liveId || String(recovered.customerId || "") !== local.flow_customer_id) {
+        throw new Error("Flow devolvió una suscripción que no corresponde al cliente.");
+      }
     }
 
-    // 3. Plan: el anterior, salvo que se indique otro, siempre validado contra Flow.
-    const planId = String(body.planId || local.flow_plan_id || "").trim();
+    // 3. Plan: el de la suscripción recuperada, o el anterior salvo que se indique otro.
+    const planId = recovered
+      ? String(recovered.planId || "").trim()
+      : String(body.planId || local.flow_plan_id || "").trim();
     if (!planId) throw new HttpError("Selecciona un plan de Flow.", 400);
     const plan = await flowRequest("plans/get", "GET", { planId });
-    if (String(plan.planId || "") !== planId || Number(plan.status) !== 1) {
+    if (String(plan.planId || "") !== planId || (!recovered && Number(plan.status) !== 1)) {
       throw new HttpError("Ese plan ya no está disponible en Flow.");
     }
     if (isFlowQaPlan(plan) && organizationId !== FLOW_QA_ORGANIZATION_ID) {
       throw new HttpError("Este plan está reservado para las pruebas internas de FoodHub.", 403);
     }
 
-    // 4. Cuándo empieza a cobrar: al terminar el período ya pagado, salvo fecha explícita.
-    const start = resolveResumeStart({ periodEnd: local.current_period_end, override: body.startDate });
-    if (start.error) throw new HttpError(start.error, 400);
-    if (start.immediate && body.confirmImmediateCharge !== true) {
-      return json({
-        error: "No hay un período pagado vigente: la suscripción cobraría hoy mismo. Confirma el cobro inmediato para continuar.",
-        requiresImmediateChargeConfirmation: true,
-      }, 409);
-    }
+    let subscriptionId: string;
+    let verified: Record<string, unknown>;
+    let firstChargeAt: string | null;
+    if (recovered) {
+      // 4a. Recuperación: no se crea nada en Flow; la fecha del primer cobro es la de Flow.
+      subscriptionId = String(recovered.subscriptionId);
+      verified = recovered;
+      firstChargeAt = flowStartInstant(recovered.subscription_start) || flowStartInstant(recovered.next_invoice_date);
+      if (!firstChargeAt) {
+        throw new HttpError(`Flow no informa la fecha del primer cobro de ${subscriptionId}. No se guardó nada: revísala en Flow.`);
+      }
+    } else {
+      // 4b. Cuándo empieza a cobrar: al terminar el período ya pagado, salvo fecha explícita.
+      const start = resolveResumeStart({ periodEnd: local.current_period_end, override: body.startDate });
+      if (start.error) throw new HttpError(start.error, 400);
+      if (start.immediate && body.confirmImmediateCharge !== true) {
+        return json({
+          error: "No hay un período pagado vigente: la suscripción cobraría hoy mismo. Confirma el cobro inmediato para continuar.",
+          requiresImmediateChargeConfirmation: true,
+        }, 409);
+      }
 
-    const createParams: Record<string, string | number> = { planId, customerId: String(local.flow_customer_id) };
-    if (!start.immediate) createParams.subscription_start = String(start.startDate);
-    const created = await flowRequest("subscription/create", "POST", createParams);
-    const subscriptionId = String(created.subscriptionId || created.id || "");
-    if (!subscriptionId) throw new Error("Flow no devolvió el identificador de la suscripción.");
-    const verified = await flowRequest("subscription/get", "GET", { subscriptionId });
-    if (String(verified.subscriptionId || "") !== subscriptionId || String(verified.customerId || "") !== local.flow_customer_id) {
-      throw new Error("Flow devolvió una suscripción que no corresponde al cliente.");
+      const createParams: Record<string, string | number> = { planId, customerId: String(local.flow_customer_id) };
+      if (!start.immediate) createParams.subscription_start = String(start.startDate);
+      const created = await flowRequest("subscription/create", "POST", createParams);
+      subscriptionId = String(created.subscriptionId || created.id || "");
+      if (!subscriptionId) throw new Error("Flow no devolvió el identificador de la suscripción.");
+      verified = await flowRequest("subscription/get", "GET", { subscriptionId });
+      if (String(verified.subscriptionId || "") !== subscriptionId || String(verified.customerId || "") !== local.flow_customer_id) {
+        throw new Error("Flow devolvió una suscripción que no corresponde al cliente.");
+      }
+      firstChargeAt = start.immediate ? new Date().toISOString() : startOfChileDay(String(start.startDate));
+      if (!firstChargeAt) throw new HttpError("La fecha de inicio no es válida.", 400);
     }
+    const immediate = new Date(firstChargeAt).getTime() <= Date.now();
 
     const update: Record<string, unknown> = {
-      status: start.immediate ? "pending_payment" : "trialing",
+      status: immediate ? "pending_payment" : "trialing",
       flow_subscription_id: subscriptionId,
       flow_plan_id: planId,
       flow_plan_name: String(plan.name || ""),
@@ -131,8 +158,6 @@ Deno.serve(async (req) => {
     // El cliente se muestra como activo desde ya. El acceso se mantiene hasta el
     // primer cobro más unos días de gracia, para que llegue la confirmación de Flow;
     // al confirmarse el pago, la suscripción pasa a 'active'.
-    const firstChargeAt = start.immediate ? new Date().toISOString() : startOfChileDay(String(start.startDate));
-    if (!firstChargeAt) throw new HttpError("La fecha de inicio no es válida.", 400);
     update.resumed_first_charge_at = firstChargeAt;
     update.trial_ends_at = resumeAccessEndsAt(firstChargeAt);
 
@@ -160,8 +185,9 @@ Deno.serve(async (req) => {
       resumed: true,
       subscriptionId,
       planName: String(plan.name || ""),
-      startDate: start.startDate,
-      immediate: Boolean(start.immediate),
+      startDate: chileDate(firstChargeAt),
+      immediate,
+      recovered: Boolean(recovered),
       nextPaymentAt: update.next_payment_at,
     });
   } catch (error) {

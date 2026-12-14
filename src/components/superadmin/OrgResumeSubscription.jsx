@@ -68,7 +68,9 @@ export default function OrgResumeSubscription({ organizationId }) {
         return;
       }
       if (error || data?.error) throw new Error(await readFunctionError(error, data));
-      toast.success(data.immediate
+      toast.success(data.recovered
+        ? `Se registró la suscripción que ya existía en Flow (${data.subscriptionId}). El primer cobro es el ${formatDate(data.startDate)}.`
+        : data.immediate
         ? 'Suscripción retomada. Flow cobrará el primer importe ahora.'
         : `Suscripción retomada. El primer cobro será el ${formatDate(data.startDate)}.`);
       setConfirming(false);

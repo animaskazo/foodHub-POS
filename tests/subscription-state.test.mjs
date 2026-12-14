@@ -7,6 +7,7 @@ import {
   isLiveFlowStatus,
   resolveResumeStart,
   resumeAccessEndsAt,
+  flowStartInstant,
   RESUME_GRACE_DAYS,
   startOfChileDay,
 } from '../supabase/functions/_shared/subscription-state.js';
@@ -79,4 +80,11 @@ test('una suscripción retomada mantiene el acceso 3 días después del primer c
   assert.equal(RESUME_GRACE_DAYS, 3);
   assert.equal(resumeAccessEndsAt('2026-12-31T03:00:00.000Z'), '2027-01-03T03:00:00.000Z');
   assert.equal(resumeAccessEndsAt('no es fecha'), null);
+});
+
+test('flowStartInstant acepta un día o una fecha y hora de Flow, en hora de Chile', () => {
+  assert.equal(flowStartInstant('2026-12-31'), '2026-12-31T03:00:00.000Z');
+  assert.equal(flowStartInstant('2026-12-31 00:00:00'), '2026-12-31T03:00:00.000Z');
+  assert.equal(flowStartInstant(''), null);
+  assert.equal(flowStartInstant(null), null);
 });
