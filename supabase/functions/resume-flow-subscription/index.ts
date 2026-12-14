@@ -1,5 +1,5 @@
 import { adminClient, callerId, CORS, FLOW_QA_ORGANIZATION_ID, flowRequest, isFlowQaPlan, isSuperAdmin, json } from "../_shared/flow.ts";
-import { chileDate, flowDate, flowStartInstant, resolveResumeStart, resumeAccessEndsAt, startOfChileDay } from "../_shared/subscription-state.js";
+import { chileDate, flowDate, flowStartInstant, isPendingStartFlowSubscription, resolveResumeStart, resumeAccessEndsAt, startOfChileDay } from "../_shared/subscription-state.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const RESUMABLE_STATUSES = ["cancelled", "expired"];
@@ -63,7 +63,13 @@ Deno.serve(async (req) => {
       customerId: String(local.flow_customer_id), start: 0, limit: 100,
     });
     const subscriptions: Record<string, unknown>[] = Array.isArray(existing.data) ? existing.data : [];
-    const live = subscriptions.filter((item) => [1, 2].includes(Number(item.status)) || Number(item.morose) === 1);
+    // Vigente: activa, en prueba, con pagos vencidos o que todavía no empieza (estado 0).
+    const live = subscriptions.filter((item) => [1, 2].includes(Number(item.status))
+      || Number(item.morose) === 1
+      || isPendingStartFlowSubscription({
+        remoteStatus: item.status,
+        startsAt: flowStartInstant(item.subscription_start) || flowStartInstant(item.next_invoice_date),
+      }));
     if (live.some((item) => Number(item.morose) === 1)) {
       throw new HttpError("El cliente tiene pagos vencidos en Flow. Debe regularizarlos antes de retomar.");
     }

@@ -1,6 +1,6 @@
 import { adminClient, callerId, CORS, flowRequest, isSuperAdmin, json } from "../_shared/flow.ts";
 import { sendSubscriptionActivationEmail } from "../_shared/subscription-activation-email.ts";
-import { flowStatusToLocal } from "../_shared/subscription-state.js";
+import { flowStartInstant, flowStatusToLocal } from "../_shared/subscription-state.js";
 
 const flowDate = (value: unknown) => {
   if (!value) return null;
@@ -88,7 +88,9 @@ Deno.serve(async (req) => {
         update.scheduled_plan_name = null;
         update.scheduled_plan_change_at = null;
       }
-      const nextStatus = flowStatusToLocal({ remoteStatus, morose, localStatus: String(local.status) });
+      // Una suscripción con inicio futuro (estado 0) no se marca como cancelada.
+      const startsAt = flowStartInstant(remote.subscription_start) || flowStartInstant(remote.next_invoice_date);
+      const nextStatus = flowStatusToLocal({ remoteStatus, morose, localStatus: String(local.status), startsAt });
       if (nextStatus) update.status = nextStatus;
       await sb.from("organization_subscriptions").update(update).eq("organization_id", local.organization_id);
 

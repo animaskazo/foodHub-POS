@@ -8,6 +8,7 @@ import {
   resolveResumeStart,
   resumeAccessEndsAt,
   flowStartInstant,
+  isPendingStartFlowSubscription,
   RESUME_GRACE_DAYS,
   startOfChileDay,
 } from '../supabase/functions/_shared/subscription-state.js';
@@ -87,4 +88,17 @@ test('flowStartInstant acepta un día o una fecha y hora de Flow, en hora de Chi
   assert.equal(flowStartInstant('2026-12-31 00:00:00'), '2026-12-31T03:00:00.000Z');
   assert.equal(flowStartInstant(''), null);
   assert.equal(flowStartInstant(null), null);
+});
+
+test('estado 0 con inicio futuro es una suscripción vigente que todavía no empieza', () => {
+  const now = new Date('2026-12-14T15:00:00Z');
+  const startsAt = '2027-01-01T03:00:00.000Z';
+  assert.equal(isPendingStartFlowSubscription({ remoteStatus: 0, startsAt, now }), true);
+  assert.equal(flowStatusToLocal({ remoteStatus: 0, morose: false, localStatus: 'trialing', startsAt, now }), undefined);
+  assert.equal(isPendingStartFlowSubscription({ remoteStatus: 0, startsAt: null, now }), true);
+});
+test('estado 0 con inicio ya pasado (más la gracia) se considera terminado', () => {
+  const now = new Date('2027-01-10T15:00:00Z');
+  assert.equal(flowStatusToLocal({ remoteStatus: 0, morose: false, localStatus: 'trialing', startsAt: '2027-01-01T03:00:00.000Z', now }), 'cancelled');
+  assert.equal(flowStatusToLocal({ remoteStatus: 4, morose: false, localStatus: 'active', startsAt: '2027-01-01T03:00:00.000Z', now: new Date('2026-12-14T15:00:00Z') }), 'cancelled');
 });

@@ -21,9 +21,22 @@ export function resumeAccessEndsAt(firstChargeAt) {
 export const FLOW_LIVE_STATUSES = [1, 2];
 export const isLiveFlowStatus = (remoteStatus) => FLOW_LIVE_STATUSES.includes(Number(remoteStatus));
 
+// Estado 0 de Flow = suscripción que todavía no empieza (inicio futuro). Se considera
+// vigente mientras su inicio no haya pasado por más de los días de gracia. Sin fecha
+// conocida, `assumeLiveWithoutDate` decide: al retomar se asume vigente (es más seguro
+// bloquear un duplicado); al sincronizar no (se mantiene el criterio anterior).
+export function isPendingStartFlowSubscription({ remoteStatus, startsAt, now = new Date(), assumeLiveWithoutDate = true }) {
+  if (Number(remoteStatus) !== 0) return false;
+  if (!startsAt) return assumeLiveWithoutDate;
+  const start = new Date(startsAt).getTime();
+  if (Number.isNaN(start)) return assumeLiveWithoutDate;
+  return start + RESUME_GRACE_DAYS * 86400000 > now.getTime();
+}
+
 // Estado local que corresponde aplicar tras leer la suscripción en Flow.
 // Devuelve undefined cuando el estado local debe quedar como está.
-export function flowStatusToLocal({ remoteStatus, morose, localStatus }) {
+export function flowStatusToLocal({ remoteStatus, morose, localStatus, startsAt, now = new Date() }) {
+  if (isPendingStartFlowSubscription({ remoteStatus, startsAt, now, assumeLiveWithoutDate: false })) return undefined;
   if (!isLiveFlowStatus(remoteStatus)) return 'cancelled';
   if (morose) return 'past_due';
   if (localStatus === 'past_due') return 'pending_payment';
