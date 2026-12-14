@@ -1,0 +1,175 @@
+import { adminClient, callerId, CORS, FLOW_QA_ORGANIZATION_ID, flowRequest, isFlowQaPlan, isSuperAdmin, json } from "../_shared/flow.ts";
+import { flowDate, resolveResumeStart, startOfChileDay } from "../_shared/subscription-state.js";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const RESUMABLE_STATUSES = ["cancelled", "expired"];
+
+class HttpError extends Error {
+  status: number;
+  constructor(message: string, status = 409) {
+    super(message);
+    this.status = status;
+  }
+}
+
+// Flow no reactiva suscripciones canceladas: se crea una nueva sobre el mismo
+// cliente, reutilizando la tarjeta que ya tiene registrada.
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return json({ error: "Método no permitido." }, 405);
+
+  try {
+    const sb = adminClient();
+    const userId = await callerId(req, sb);
+    if (!userId) return json({ error: "Debes iniciar sesión." }, 401);
+    const body = await req.json().catch(() => ({}));
+
+    // Quién puede retomar: un superadministrador (cualquier negocio) o el dueño/administrador del suyo.
+    let organizationId = "";
+    if (await isSuperAdmin(userId, sb)) {
+      organizationId = String(body.organizationId || "").trim();
+      if (!UUID.test(organizationId)) throw new HttpError("El negocio no es válido.", 400);
+    } else {
+      const { data: staff, error: staffError } = await sb.from("staff")
+        .select("organization_id,role,is_active").eq("id", userId).maybeSingle();
+      if (staffError) throw staffError;
+      if (!staff?.organization_id || staff.is_active === false || !["owner", "admin"].includes(staff.role)) {
+        throw new HttpError("Solo el dueño o un administrador puede retomar la suscripción.", 403);
+      }
+      organizationId = staff.organization_id;
+    }
+
+    const { data: local, error: localError } = await sb.from("organization_subscriptions")
+      .select("status,flow_customer_id,flow_subscription_id,flow_plan_id,current_period_end")
+      .eq("organization_id", organizationId).maybeSingle();
+    if (localError) throw localError;
+    if (!local) throw new HttpError("No existe la suscripción del negocio.", 404);
+    if (!RESUMABLE_STATUSES.includes(String(local.status))) {
+      throw new HttpError("Solo se puede retomar una suscripción cancelada o vencida.");
+    }
+    if (!local.flow_customer_id) throw new HttpError("El negocio no tiene un cliente en Flow. Debe suscribirse desde cero.");
+
+    // 1. El cliente de Flow debe existir y tener la tarjeta registrada.
+    const customer = await flowRequest("customer/get", "GET", { customerId: String(local.flow_customer_id) });
+    if (String(customer.customerId || "") !== local.flow_customer_id) {
+      throw new Error("El cliente de Flow no corresponde a este negocio.");
+    }
+    if (customer.status !== undefined && Number(customer.status) !== 1) {
+      throw new HttpError("El cliente está inactivo en Flow. Debe registrarse de nuevo.");
+    }
+    const cardType = String(customer.creditCardType || "").trim();
+    const cardLast4 = String(customer.last4CardDigits || "").trim();
+    if (!cardType || !cardLast4) {
+      throw new HttpError("El cliente no tiene una tarjeta registrada en Flow. Debe registrarla de nuevo desde la pantalla de suscripción.");
+    }
+
+    // 2. No puede haber otra suscripción viva o morosa (evita el doble cobro y repeticiones del clic).
+    const existing = await flowRequest("customer/getSubscriptions", "GET", {
+      customerId: String(local.flow_customer_id), start: 0, limit: 100,
+    });
+    const subscriptions: Record<string, unknown>[] = Array.isArray(existing.data) ? existing.data : [];
+    const blocking = subscriptions.find((item) => [1, 2].includes(Number(item.status)) || Number(item.morose) === 1);
+    if (blocking) {
+      throw new HttpError(
+        Number(blocking.morose) === 1
+          ? "El cliente tiene pagos vencidos en Flow. Debe regularizarlos antes de retomar."
+          : "El cliente ya tiene una suscripción vigente en Flow. Sincroniza su estado antes de continuar.",
+      );
+    }
+
+    // 3. Plan: el anterior, salvo que se indique otro, siempre validado contra Flow.
+    const planId = String(body.planId || local.flow_plan_id || "").trim();
+    if (!planId) throw new HttpError("Selecciona un plan de Flow.", 400);
+    const plan = await flowRequest("plans/get", "GET", { planId });
+    if (String(plan.planId || "") !== planId || Number(plan.status) !== 1) {
+      throw new HttpError("Ese plan ya no está disponible en Flow.");
+    }
+    if (isFlowQaPlan(plan) && organizationId !== FLOW_QA_ORGANIZATION_ID) {
+      throw new HttpError("Este plan está reservado para las pruebas internas de FoodHub.", 403);
+    }
+
+    // 4. Cuándo empieza a cobrar: al terminar el período ya pagado, salvo fecha explícita.
+    const start = resolveResumeStart({ periodEnd: local.current_period_end, override: body.startDate });
+    if (start.error) throw new HttpError(start.error, 400);
+    if (start.immediate && body.confirmImmediateCharge !== true) {
+      return json({
+        error: "No hay un período pagado vigente: la suscripción cobraría hoy mismo. Confirma el cobro inmediato para continuar.",
+        requiresImmediateChargeConfirmation: true,
+      }, 409);
+    }
+
+    const createParams: Record<string, string | number> = { planId, customerId: String(local.flow_customer_id) };
+    if (!start.immediate) createParams.subscription_start = String(start.startDate);
+    const created = await flowRequest("subscription/create", "POST", createParams);
+    const subscriptionId = String(created.subscriptionId || created.id || "");
+    if (!subscriptionId) throw new Error("Flow no devolvió el identificador de la suscripción.");
+    const verified = await flowRequest("subscription/get", "GET", { subscriptionId });
+    if (String(verified.subscriptionId || "") !== subscriptionId || String(verified.customerId || "") !== local.flow_customer_id) {
+      throw new Error("Flow devolvió una suscripción que no corresponde al cliente.");
+    }
+
+    const update: Record<string, unknown> = {
+      status: start.immediate ? "pending_payment" : "trialing",
+      flow_subscription_id: subscriptionId,
+      flow_plan_id: planId,
+      flow_plan_name: String(plan.name || ""),
+      flow_plan_amount: Math.round(Number(plan.amount) || 0),
+      flow_plan_currency: String(plan.currency || "CLP"),
+      flow_plan_interval: Number(plan.interval) || null,
+      flow_plan_interval_count: Number(plan.interval_count) || 1,
+      flow_status: Number(verified.status),
+      flow_morose: Number(verified.morose) === 1,
+      flow_card_type: cardType,
+      flow_card_last4: cardLast4,
+      subscribed_at: flowDate(verified.created) || new Date().toISOString(),
+      next_payment_at: flowDate(verified.next_invoice_date),
+      cancel_at_period_end: false,
+      cancellation_requested_at: null,
+      cancellation_effective_at: null,
+      cancellation_requested_by: null,
+      scheduled_plan_id: null,
+      scheduled_plan_name: null,
+      scheduled_plan_change_at: null,
+      payment_failure_reason: null,
+      flow_registration_token: null,
+      flow_checkout_url: null,
+      last_flow_sync_at: new Date().toISOString(),
+    };
+    // Con inicio futuro se usa el mismo modelo que el alta con prueba: el acceso
+    // se mantiene hasta la fecha de inicio y luego Flow cobra el primer importe.
+    if (!start.immediate) update.trial_ends_at = startOfChileDay(String(start.startDate));
+
+    let saveError: unknown = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const { error } = await sb.from("organization_subscriptions").update(update).eq("organization_id", organizationId);
+      saveError = error;
+      if (!error) break;
+    }
+    if (saveError) {
+      console.error("resume-flow-subscription: Flow creó la suscripción pero no se pudo guardar", subscriptionId, saveError);
+      throw new Error(`La suscripción se creó en Flow (${subscriptionId}) pero no se pudo guardar. Avisa a soporte con ese identificador.`);
+    }
+
+    const { error: auditError } = await sb.from("subscription_admin_events").insert({
+      organization_id: organizationId,
+      action: "resume",
+      previous_status: local.status,
+      flow_subscription_id: subscriptionId,
+      actor_id: userId,
+    });
+    if (auditError) console.error("Could not persist resume audit", auditError);
+
+    return json({
+      resumed: true,
+      subscriptionId,
+      planName: String(plan.name || ""),
+      startDate: start.startDate,
+      immediate: Boolean(start.immediate),
+      nextPaymentAt: update.next_payment_at,
+    });
+  } catch (error) {
+    const status = error instanceof HttpError ? error.status : 400;
+    if (!(error instanceof HttpError)) console.error("resume-flow-subscription failed", error);
+    return json({ error: error instanceof Error ? error.message : "No se pudo retomar la suscripción." }, status);
+  }
+});

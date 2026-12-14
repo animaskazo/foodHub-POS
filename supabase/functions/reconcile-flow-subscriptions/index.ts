@@ -1,5 +1,6 @@
 import { adminClient, callerId, CORS, flowRequest, isSuperAdmin, json } from "../_shared/flow.ts";
 import { sendSubscriptionActivationEmail } from "../_shared/subscription-activation-email.ts";
+import { flowStatusToLocal } from "../_shared/subscription-state.js";
 
 const flowDate = (value: unknown) => {
   if (!value) return null;
@@ -87,9 +88,8 @@ Deno.serve(async (req) => {
         update.scheduled_plan_name = null;
         update.scheduled_plan_change_at = null;
       }
-      if (remoteStatus !== 1) update.status = "cancelled";
-      else if (morose) update.status = "past_due";
-      else if (local.status === "past_due") update.status = "pending_payment";
+      const nextStatus = flowStatusToLocal({ remoteStatus, morose, localStatus: String(local.status) });
+      if (nextStatus) update.status = nextStatus;
       await sb.from("organization_subscriptions").update(update).eq("organization_id", local.organization_id);
 
       for (const invoice of rows(remote.invoices)) {
