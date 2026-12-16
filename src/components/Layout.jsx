@@ -20,6 +20,7 @@ import {
   MonitorPlay,
   ChefHat,
   Users,
+  Mail,
   CreditCard,
   ChevronLeft,
   MessageCircle,
@@ -311,6 +312,20 @@ className={({ isActive }) =>
               >
                 <Users className="h-[18px] w-[18px]" />
                 Clientes
+              </NavLink>
+            </li>
+
+            <li className="pt-2">
+              <NavLink
+                to="/marketing"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors ${isActive ? 'bg-gray-100 text-black' : 'text-gray-600 hover:bg-gray-50 hover:text-black'
+                  }`
+                }
+              >
+                <Mail className="h-[18px] w-[18px]" />
+                Email marketing
               </NavLink>
             </li>
 

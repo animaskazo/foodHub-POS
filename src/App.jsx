@@ -31,6 +31,9 @@ import SettingsOverview from './pages/settings/SettingsOverview';
 import { legacySettingsTarget } from './components/settings/settingsNav';
 import OrderView from './pages/OrderView';
 import CustomersView from './pages/CustomersView';
+import MarketingView from './pages/MarketingView';
+import MarketingCampaignView from './pages/MarketingCampaignView';
+import UnsubscribeView from './pages/UnsubscribeView';
 import ExpensesView from './pages/ExpensesView';
 import ConversationsView from './pages/ConversationsView';
 import ReportsView from './pages/ReportsView';
@@ -108,6 +111,7 @@ function App() {
             <Route path="/" element={<OrderView />} />
             <Route path="/order/:slug" element={<OrderView />} />
         <Route path="/review/:token" element={<ReviewView />} />
+            <Route path="/unsubscribe/:token" element={<UnsubscribeView />} />
             <Route path="*" element={<OrderView />} />
           </Routes>
           <Toaster position="bottom-right" richColors expand={false} offset="80px" />
@@ -164,6 +168,8 @@ function AdminRoutes() {
           <Route path="shifts-settings" element={<LegacySettingsRedirect />} />
           <Route path="tables" element={<LegacySettingsRedirect />} />
           <Route path="customers" element={<ProtectedRoute requireAdmin={true}><CustomersView /></ProtectedRoute>} />
+          <Route path="marketing" element={<ProtectedRoute requireAdmin={true}><MarketingView /></ProtectedRoute>} />
+          <Route path="marketing/:id" element={<ProtectedRoute requireAdmin={true}><MarketingCampaignView /></ProtectedRoute>} />
           <Route path="expenses" element={<ProtectedRoute requireAdmin={true}><ExpensesView /></ProtectedRoute>} />
           <Route path="conversations" element={<ProtectedRoute requireAdmin={true}><ConversationsView /></ProtectedRoute>} />
           <Route path="reports" element={<ProtectedRoute requireAdmin={true}><ReportsView /></ProtectedRoute>} />
@@ -178,6 +184,7 @@ function AdminRoutes() {
         <Route path="/kitchen" element={<KitchenView />} />
         <Route path="/order/:slug" element={<OrderView />} />
         <Route path="/review/:token" element={<ReviewView />} />
+        <Route path="/unsubscribe/:token" element={<UnsubscribeView />} />
         <Route path="/subscription-confirmation" element={<SubscriptionConfirmation />} />
         <Route path="/categories/:id" element={<CreateCategoryView />} />
         <Route path="/products/:id" element={<CreateProductView />} />

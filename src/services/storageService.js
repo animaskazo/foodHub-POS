@@ -25,6 +25,12 @@ const processImage = (file, path) => {
       const img = new Image();
       img.src = event.target.result;
       img.onload = () => {
+        // Fotos de correos: se conserva la proporción y se limita el ancho a 1200 px.
+        if (path.startsWith('marketing')) {
+          targetWidth = Math.min(1200, img.width);
+          targetHeight = Math.round(img.height * (targetWidth / img.width));
+        }
+
         const canvas = document.createElement('canvas');
         canvas.width = targetWidth;
         canvas.height = targetHeight;
