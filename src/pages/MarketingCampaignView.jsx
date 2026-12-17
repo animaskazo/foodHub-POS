@@ -16,11 +16,11 @@ import {
   isMarketingNotEnabled, retryFailedRecipients, sendTestEmail, startCampaign, updateCampaign,
 } from '@/services/marketingService';
 import { audienceRecipientCount, CAMPAIGN_STATUS, splitAudience } from '@/utils/marketing';
-import { hasContent, MAX_PREHEADER_LENGTH, MAX_SUBJECT_LENGTH } from '../../supabase/functions/_shared/marketing-email.js';
+import { contrastText, hasContent, MAX_PREHEADER_LENGTH, MAX_SUBJECT_LENGTH, safeColor } from '../../supabase/functions/_shared/marketing-email.js';
 
 const STEPS = [
   { value: 'content', label: 'Contenido' },
-  { value: 'audience', label: 'Destinatarios' },
+  { value: 'audience', label: 'Asunto y destinatarios' },
   { value: 'review', label: 'Revisar y enviar' },
 ];
 const EDITABLE = ['name', 'subject', 'preheader', 'content', 'audience'];
@@ -40,6 +40,27 @@ function TextField({ id, label, hint, value, onChange, maxLength, placeholder })
       <input id={id} value={value} maxLength={maxLength} placeholder={placeholder} onChange={(event) => onChange(event.target.value)}
         className="h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-[15px] text-gray-900 placeholder:text-gray-400 focus-visible:outline-2 focus-visible:outline-black" />
       {hint && <p className="text-xs text-gray-500">{hint}</p>}
+    </div>
+  );
+}
+
+// Cómo aparece el correo en la bandeja de entrada, con un nombre de ejemplo.
+function InboxPreview({ brand, subject, preheader }) {
+  const sample = (text) => (text || '').replaceAll('{{nombre}}', 'Camila');
+  return (
+    <div className="rounded-xl bg-gray-50 p-3">
+      <p className="text-xs font-medium text-gray-500">Así se verá en la bandeja de entrada</p>
+      <div className="mt-2 flex items-start gap-3 rounded-lg border border-gray-200 bg-white p-3">
+        <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-bold"
+          style={{ background: safeColor(brand?.color), color: contrastText(brand?.color) }}>
+          {(brand?.name || '?').trim().charAt(0).toUpperCase()}
+        </span>
+        <div className="min-w-0 flex-1 text-sm">
+          <p className="truncate font-semibold text-gray-900">{brand?.name}</p>
+          <p className={cn('truncate', subject.trim() ? 'font-semibold text-gray-900' : 'italic text-gray-400')}>{sample(subject) || 'Sin asunto'}</p>
+          {preheader.trim() && <p className="truncate text-gray-500">{sample(preheader)}</p>}
+        </div>
+      </div>
     </div>
   );
 }
@@ -291,12 +312,12 @@ export default function MarketingCampaignView() {
   const readyToSend = subjectOk && contentOk && recipientCount > 0 && saveState !== 'error';
   const stepperSteps = [
     {
-      value: 'content', label: 'Contenido', done: subjectOk && contentOk, warning: !(subjectOk && contentOk),
-      detail: !subjectOk ? 'Falta el asunto' : !contentOk ? 'Falta el contenido' : 'Listo',
+      value: 'content', label: 'Contenido', done: contentOk, warning: !contentOk,
+      detail: contentOk ? 'Listo' : 'Falta el contenido',
     },
     {
-      value: 'audience', label: 'Destinatarios', done: recipientCount > 0, warning: recipientCount === 0,
-      detail: recipientCount ? `${recipientCount} ${recipientCount === 1 ? 'cliente' : 'clientes'}` : 'Sin destinatarios',
+      value: 'audience', label: 'Asunto y destinatarios', done: subjectOk && recipientCount > 0, warning: !subjectOk || recipientCount === 0,
+      detail: !subjectOk ? 'Falta el asunto' : recipientCount ? `${recipientCount} ${recipientCount === 1 ? 'cliente' : 'clientes'}` : 'Sin destinatarios',
     },
     {
       value: 'review', label: 'Revisar y enviar', done: false, warning: false,
@@ -336,12 +357,13 @@ export default function MarketingCampaignView() {
               {isDraft ? (
                 <>
                   <SaveIndicator state={saveState} />
-                  <Button variant="outline" onClick={handleTest} loading={testing} loadingText="Enviando prueba…" disabled={!subjectOk || !contentOk}>
+                  <Button variant="outline" onClick={handleTest} loading={testing} loadingText="Enviando prueba…" disabled={!subjectOk || !contentOk}
+                    title={!subjectOk ? 'Escribe el asunto para enviarte una prueba' : undefined}>
                     <Mail className="size-4" aria-hidden="true" /> Enviarme una prueba
                   </Button>
                   {step !== 'review' && (
                     <Button onClick={() => setStep(step === 'content' ? 'audience' : 'review')}>
-                      {step === 'content' ? 'Elegir destinatarios' : 'Revisar y enviar'}
+                      {step === 'content' ? 'Continuar' : 'Revisar y enviar'}
                     </Button>
                   )}
                 </>
@@ -371,27 +393,34 @@ export default function MarketingCampaignView() {
 
         {isDraft && step === 'content' && (
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,560px)]">
-            <div className="space-y-5">
-              <div className="grid gap-4 rounded-2xl border border-gray-200 bg-white p-5 md:grid-cols-2">
-                <TextField id="campaign-subject" label="Asunto" value={draft.subject} maxLength={MAX_SUBJECT_LENGTH}
-                  onChange={(subject) => update({ subject })} placeholder="Ej.: 20% de descuento este fin de semana"
-                  hint="Escribe {{nombre}} para incluir el nombre del cliente." />
-                <TextField id="campaign-preheader" label="Texto de vista previa" value={draft.preheader} maxLength={MAX_PREHEADER_LENGTH}
-                  onChange={(preheader) => update({ preheader })} placeholder="Aparece junto al asunto en la bandeja"
-                  hint="Opcional. Complementa el asunto." />
-              </div>
-              <EmailEditor content={draft.content} onChange={(content) => update({ content })} brand={brand} organizationId={orgId} />
-            </div>
+            <EmailEditor content={draft.content} onChange={(content) => update({ content })} brand={brand} organizationId={orgId} />
             <EmailPreview campaign={draft} brand={brand} className="xl:sticky xl:top-6 xl:self-start" />
           </div>
         )}
 
         {isDraft && step === 'audience' && (
-          <div className="max-w-3xl space-y-4">
-            <AudiencePicker audience={draft.audience} onChange={(value) => update({ audience: value })}
+          <div className="max-w-3xl space-y-8">
+            <section aria-labelledby="subject-heading" className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5">
+              <div>
+                <h2 id="subject-heading" className="text-lg font-semibold text-gray-900">Bandeja de entrada</h2>
+                <p className="text-sm text-gray-500">Lo primero que ven tus clientes, antes de abrir el correo.</p>
+              </div>
+              <TextField id="campaign-subject" label="Asunto" value={draft.subject} maxLength={MAX_SUBJECT_LENGTH}
+                onChange={(subject) => update({ subject })} placeholder="Ej.: 20% de descuento este fin de semana"
+                hint="Escribe {{nombre}} para incluir el nombre del cliente." />
+              <TextField id="campaign-preheader" label="Texto de vista previa" value={draft.preheader} maxLength={MAX_PREHEADER_LENGTH}
+                onChange={(preheader) => update({ preheader })} placeholder="Aparece junto al asunto en la bandeja"
+                hint="Opcional. Complementa el asunto." />
+              <InboxPreview brand={brand} subject={draft.subject} preheader={draft.preheader} />
+            </section>
+
+            <section aria-labelledby="audience-heading" className="space-y-4">
+              <h2 id="audience-heading" className="text-lg font-semibold text-gray-900">Destinatarios</h2>
+              <AudiencePicker audience={draft.audience} onChange={(value) => update({ audience: value })}
               reachable={audience.reachable} withoutEmail={audience.withoutEmail} unsubscribed={audience.unsubscribed} />
+            </section>
             <div className="flex justify-end">
-              <Button onClick={() => setStep('review')} disabled={!recipientCount}>Revisar y enviar</Button>
+              <Button onClick={() => setStep('review')} disabled={!recipientCount || !subjectOk}>Revisar y enviar</Button>
             </div>
           </div>
         )}
@@ -402,7 +431,7 @@ export default function MarketingCampaignView() {
               <div className="rounded-2xl border border-gray-200 bg-white px-5">
                 <ul className="divide-y divide-gray-100">
                   <CheckRow ok={subjectOk} title="Asunto" detail={subjectOk ? draft.subject : 'Falta escribir el asunto.'}
-                    action={!subjectOk && <Button size="sm" variant="outline" onClick={() => setStep('content')}>Escribir</Button>} />
+                    action={!subjectOk && <Button size="sm" variant="outline" onClick={() => setStep('audience')}>Escribir</Button>} />
                   <CheckRow ok={contentOk} title="Contenido" detail={contentOk ? 'El correo tiene contenido.' : 'El correo está vacío.'}
                     action={!contentOk && <Button size="sm" variant="outline" onClick={() => setStep('content')}>Editar</Button>} />
                   <CheckRow ok={recipientCount > 0} title="Destinatarios"
