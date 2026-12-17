@@ -1,5 +1,8 @@
 import { Node, ReactNodeViewRenderer } from '@tiptap/react';
+import Image from '@tiptap/extension-image';
 import EmailButtonView from './EmailButtonView';
+import EmailImageView from './EmailImageView';
+import EmailProductView from './EmailProductView';
 import { formatPrice } from '../../../supabase/functions/_shared/marketing-email.js';
 
 // Bloques propios del correo. En el editor se ven parecido al correo final;
@@ -75,6 +78,10 @@ export const EmailProduct = Node.create({
     return [{ tag: 'div[data-email-product]' }];
   },
 
+  addNodeView() {
+    return ReactNodeViewRenderer(EmailProductView);
+  },
+
   renderHTML({ node }) {
     const { name, price, imageUrl, description } = node.attrs;
     const details = ['div', { class: 'fh-email-product-body' },
@@ -87,3 +94,26 @@ export const EmailProduct = Node.create({
       details];
   },
 });
+
+// Imagen con su foto original guardada aparte: cada recorte parte del original y no pierde calidad.
+// El correo solo usa src (renderCampaignEmail ignora el resto).
+export const EmailImage = Image.extend({
+  draggable: true,
+
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      originalSrc: { default: null },
+      aspect: { default: 'original' },
+    };
+  },
+
+  // EmailEditor guarda acá la función que abre el recorte.
+  addStorage() {
+    return { onEdit: null };
+  },
+
+  addNodeView() {
+    return ReactNodeViewRenderer(EmailImageView);
+  },
+}).configure({ inline: false });

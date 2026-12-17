@@ -44,6 +44,7 @@
     "qrcode.react": "^4.2.0",
     "react-day-picker": "^10.0.1",
     "react-dom": "^19.2.7",
+    "react-easy-crop": "^6.2.5",
     "react-helmet-async": "^3.0.0",
     "react-leaflet": "^5.0.0",
     "react-router-dom": "^7.18.1",

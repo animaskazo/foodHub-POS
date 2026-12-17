@@ -1,9 +1,10 @@
 import { NodeViewWrapper } from '@tiptap/react';
-import { Pencil } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
+import BlockActions from './BlockActions';
 
-// Botón del correo dentro del editor. Al seleccionarlo aparece un lápiz para editarlo;
-// doble clic sobre el botón hace lo mismo. El diálogo lo abre EmailEditor (storage.emailButton.onEdit).
-export default function EmailButtonView({ node, selected, editor }) {
+// Botón del correo dentro del editor. Seleccionado muestra "Editar" y "Eliminar" a su lado;
+// el doble clic también abre la edición. El diálogo lo abre EmailEditor (storage.emailButton.onEdit).
+export default function EmailButtonView({ node, selected, editor, deleteNode }) {
   const { label, href, align } = node.attrs;
   const edit = () => editor.storage.emailButton?.onEdit?.();
 
@@ -21,17 +22,10 @@ export default function EmailButtonView({ node, selected, editor }) {
           {label || 'Ver más'}
         </a>
         {selected && editor.isEditable && (
-          <button
-            type="button"
-            contentEditable={false}
-            className="fh-email-button-edit"
-            aria-label="Editar botón"
-            title="Editar botón"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={edit}
-          >
-            <Pencil className="size-4" aria-hidden="true" />
-          </button>
+          <BlockActions className="fh-block-actions-beside" actions={[
+            { label: 'Editar', icon: Pencil, onClick: edit },
+            { label: 'Eliminar', icon: Trash2, onClick: deleteNode, destructive: true },
+          ]} />
         )}
       </span>
     </NodeViewWrapper>

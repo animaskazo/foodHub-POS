@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import Image from '@tiptap/extension-image';
 import TextAlign from '@tiptap/extension-text-align';
 import { Placeholder } from '@tiptap/extensions';
 import {
@@ -12,7 +11,8 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { uploadImage } from '@/services/storageService';
 import { contrastText, NAME_VARIABLE, safeColor, safeHref } from '../../../supabase/functions/_shared/marketing-email.js';
-import { EmailButton, EmailProduct } from './emailNodes';
+import { EmailButton, EmailImage, EmailProduct } from './emailNodes';
+import ImageCropDialog from './ImageCropDialog';
 import { ButtonDialog, LinkDialog } from './EmailDialogs';
 import ProductPickerModal from './ProductPickerModal';
 import './emailEditor.css';
@@ -82,7 +82,7 @@ export default function EmailEditor({ content, onChange, brand, organizationId, 
         link: { openOnClick: false, autolink: true, defaultProtocol: 'https', protocols: ['http', 'https', 'mailto', 'tel'] },
       }),
       TextAlign.configure({ types: ['heading', 'paragraph'], alignments: ['left', 'center', 'right'] }),
-      Image.configure({ inline: false }),
+      EmailImage,
       Placeholder.configure({ placeholder: 'Escribe tu mensaje. Usa la barra para agregar títulos, fotos, botones o productos.' }),
       EmailButton,
       EmailProduct,
@@ -116,12 +116,17 @@ export default function EmailEditor({ content, onChange, brand, organizationId, 
     },
   }) || {};
 
-  // El lápiz del botón seleccionado (EmailButtonView) abre el mismo diálogo que la barra.
+  // "Editar" del botón y "Recortar" de la imagen seleccionados (vistas de los nodos) abren estos diálogos.
   const editButtonRef = useRef(null);
+  const cropImageRef = useRef(null);
   useEffect(() => {
     if (!editor) return undefined;
     editor.storage.emailButton.onEdit = () => editButtonRef.current?.();
-    return () => { editor.storage.emailButton.onEdit = null; };
+    editor.storage.image.onEdit = () => cropImageRef.current?.();
+    return () => {
+      editor.storage.emailButton.onEdit = null;
+      editor.storage.image.onEdit = null;
+    };
   }, [editor]);
 
   if (!editor) return null;
@@ -174,7 +179,8 @@ export default function EmailEditor({ content, onChange, brand, organizationId, 
     setDialog(null);
   };
 
-  const handleImage = async (event) => {
+  // Nueva imagen: se recorta desde el archivo local y se suben el original y el recorte.
+  const handleImage = (event) => {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
@@ -182,13 +188,38 @@ export default function EmailEditor({ content, onChange, brand, organizationId, 
       toast.error('Elige una imagen JPG, PNG o WebP.');
       return;
     }
+    setDialog({ type: 'crop', file, src: URL.createObjectURL(file), aspect: 'original' });
+  };
+
+  // Imagen ya insertada: se vuelve a recortar desde su original.
+  const openImageCrop = () => {
+    if (!editor.isActive('image')) return;
+    const attrs = editor.getAttributes('image');
+    setDialog({ type: 'crop', editing: true, pos: editor.state.selection.from, src: attrs.originalSrc || attrs.src, aspect: attrs.aspect || 'original' });
+  };
+  cropImageRef.current = openImageCrop;
+
+  const closeCrop = () => {
+    if (dialog?.file) URL.revokeObjectURL(dialog.src);
+    setDialog(null);
+  };
+
+  const saveCrop = async (cropped, aspect) => {
+    const folder = `marketing/${organizationId}`;
     setUploading(true);
     try {
-      const url = await uploadImage(file, `marketing/${organizationId}`);
-      chain().setImage({ src: url, alt: '' }).run();
+      if (dialog.editing) {
+        const src = await uploadImage(cropped, folder);
+        editor.chain().focus().setNodeSelection(dialog.pos).updateAttributes('image', { src, aspect }).run();
+      } else {
+        const [originalSrc, src] = await Promise.all([uploadImage(dialog.file, folder), uploadImage(cropped, folder)]);
+        chain().setImage({ src, alt: '', originalSrc, aspect }).run();
+      }
+      closeCrop();
     } catch (error) {
       console.error(error);
       toast.error('No se pudo subir la imagen. Intenta de nuevo.');
+      throw error;
     } finally {
       setUploading(false);
     }
@@ -248,6 +279,10 @@ export default function EmailEditor({ content, onChange, brand, organizationId, 
       {dialog?.type === 'button' && (
         <ButtonDialog initial={dialog} brand={brand} onClose={() => setDialog(null)} onSave={saveButton}
           onRemove={dialog.editing ? () => { chain().deleteSelection().run(); setDialog(null); } : undefined} />
+      )}
+      {dialog?.type === 'crop' && (
+        <ImageCropDialog src={dialog.src} fileName={dialog.file?.name} initialAspect={dialog.aspect} editing={dialog.editing}
+          onClose={closeCrop} onConfirm={saveCrop} />
       )}
       {dialog?.type === 'product' && (
         <ProductPickerModal organizationId={organizationId} logoUrl={brand?.logoUrl} onClose={() => setDialog(null)} onSelect={insertProduct} />

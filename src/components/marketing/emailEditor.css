@@ -24,6 +24,10 @@
 .fh-email-editor .ProseMirror hr { border: 0; border-top: 1px solid #e4e4e7; margin: 24px 0; }
 .fh-email-editor .ProseMirror a:not(.fh-email-button) { color: var(--fh-brand, #18181b); text-decoration: underline; }
 .fh-email-editor .ProseMirror img { display: block; max-width: 100%; height: auto; margin: 0 auto 20px; border-radius: 12px; }
+.fh-email-editor .fh-email-image { margin: 0 0 20px; text-align: center; }
+.fh-email-editor .fh-email-image-holder { position: relative; display: inline-block; max-width: 100%; vertical-align: top; }
+.fh-email-editor .fh-email-image img { margin: 0; cursor: pointer; }
+.fh-email-editor .fh-email-product-wrap .fh-email-product { position: relative; }
 
 .fh-email-editor .ProseMirror p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
@@ -65,32 +69,54 @@
 .fh-email-editor .fh-email-product-price { font-size: 16px; font-weight: 800; color: #18181b; }
 .fh-email-editor .fh-email-product-link { font-size: 14px; font-weight: 700; color: var(--fh-brand, #18181b); }
 
-/* Lápiz para editar el botón seleccionado: a la derecha, o a la izquierda si el botón va a la derecha. */
-.fh-email-editor .fh-email-button-edit {
+/* Acciones del bloque seleccionado (BlockActions): ícono y texto sobre fondo blanco. */
+.fh-email-editor .fh-block-actions {
   position: absolute;
-  top: 50%;
-  left: 100%;
-  margin-left: 10px;
-  transform: translateY(-50%);
+  z-index: 2;
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
+  gap: 2px;
+  padding: 3px;
   border: 1px solid #18181b;
   border-radius: 999px;
   background: #fff;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.12);
+  white-space: nowrap;
+  line-height: 1;
+}
+.fh-email-editor .fh-block-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
   color: #18181b;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
 }
-.fh-email-editor .fh-email-button-edit:hover { background: #f4f4f5; }
-.fh-email-editor .fh-email-button-edit:focus-visible { outline: 2px solid #18181b; outline-offset: 2px; }
-.fh-email-editor .fh-email-button-wrap[data-align='right'] .fh-email-button-edit { left: auto; right: 100%; margin-left: 0; margin-right: 10px; }
+.fh-email-editor .fh-block-action:hover { background: #f4f4f5; }
+.fh-email-editor .fh-block-action:focus-visible { outline: 2px solid #18181b; outline-offset: 1px; }
+.fh-email-editor .fh-block-action-destructive { color: #b91c1c; }
+.fh-email-editor .fh-block-action-destructive:hover { background: #fef2f2; }
+/* Imagen y producto: esquina superior derecha, por dentro. */
+.fh-email-editor .fh-block-actions-inside { top: 10px; right: 10px; }
+/* Botón: a su lado; a la izquierda si el botón va alineado a la derecha. */
+.fh-email-editor .fh-block-actions-beside { top: 50%; left: 100%; margin-left: 10px; transform: translateY(-50%); }
+.fh-email-editor .fh-email-button-wrap[data-align='right'] .fh-block-actions-beside { left: auto; right: 100%; margin-left: 0; margin-right: 10px; }
+@media (max-width: 640px) {
+  .fh-email-editor .fh-block-actions-beside,
+  .fh-email-editor .fh-email-button-wrap[data-align='right'] .fh-block-actions-beside {
+    top: 100%; left: 50%; right: auto; margin: 10px 0 0; transform: translateX(-50%);
+  }
+}
 
-/* El botón seleccionado se resalta solo a él, no a toda la fila.
+/* Lo seleccionado se resalta solo a sí mismo, no a toda la fila.
    La clase de selección la recibe el contenedor que crea ReactNodeViewRenderer. */
-.fh-email-editor .ProseMirror-selectednode:has(.fh-email-button-wrap) { outline: none; }
+.fh-email-editor .ProseMirror-selectednode:has(.fh-email-button-wrap, .fh-email-image, .fh-email-product-wrap) { outline: none; }
 .fh-email-editor .ProseMirror-selectednode .fh-email-button { outline: 2px solid #2563eb; outline-offset: 3px; }
+.fh-email-editor .ProseMirror-selectednode .fh-email-image img,
+.fh-email-editor .ProseMirror-selectednode .fh-email-product { outline: 2px solid #2563eb; outline-offset: 3px; }
 
 .fh-email-editor .ProseMirror-selectednode {
   outline: 2px solid #2563eb;
