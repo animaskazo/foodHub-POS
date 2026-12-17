@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
@@ -116,6 +116,14 @@ export default function EmailEditor({ content, onChange, brand, organizationId, 
     },
   }) || {};
 
+  // El lápiz del botón seleccionado (EmailButtonView) abre el mismo diálogo que la barra.
+  const editButtonRef = useRef(null);
+  useEffect(() => {
+    if (!editor) return undefined;
+    editor.storage.emailButton.onEdit = () => editButtonRef.current?.();
+    return () => { editor.storage.emailButton.onEdit = null; };
+  }, [editor]);
+
   if (!editor) return null;
   const chain = () => editor.chain().focus();
 
@@ -142,6 +150,8 @@ export default function EmailEditor({ content, onChange, brand, organizationId, 
     const attrs = editor.isActive('emailButton') ? editor.getAttributes('emailButton') : null;
     setDialog({ type: 'button', editing: Boolean(attrs), label: attrs?.label || 'Pedir ahora', href: attrs?.href || brand?.storeUrl || '', align: attrs?.align || 'center' });
   };
+
+  editButtonRef.current = openButtonDialog;
 
   const saveButton = (attrs) => {
     if (dialog?.editing) chain().updateAttributes('emailButton', attrs).run();

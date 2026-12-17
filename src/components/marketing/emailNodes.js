@@ -1,4 +1,5 @@
-import { Node } from '@tiptap/react';
+import { Node, ReactNodeViewRenderer } from '@tiptap/react';
+import EmailButtonView from './EmailButtonView';
 import { formatPrice } from '../../../supabase/functions/_shared/marketing-email.js';
 
 // Bloques propios del correo. En el editor se ven parecido al correo final;
@@ -34,6 +35,15 @@ export const EmailButton = Node.create({
     const { label, href, align } = node.attrs;
     return ['div', { 'data-email-button': '', 'data-align': align, class: 'fh-email-button-wrap' },
       ['a', { href: href || '#', class: 'fh-email-button', title: href || 'Sin enlace' }, label || 'Ver más']];
+  },
+
+  // EmailEditor guarda acá la función que abre el diálogo de edición.
+  addStorage() {
+    return { onEdit: null };
+  },
+
+  addNodeView() {
+    return ReactNodeViewRenderer(EmailButtonView);
   },
 
   addCommands() {

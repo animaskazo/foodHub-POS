@@ -36,6 +36,7 @@
 .fh-email-editor .fh-email-button-wrap { margin: 8px 0 24px; text-align: center; }
 .fh-email-editor .fh-email-button-wrap[data-align='left'] { text-align: left; }
 .fh-email-editor .fh-email-button-wrap[data-align='right'] { text-align: right; }
+.fh-email-editor .fh-email-button-holder { position: relative; display: inline-block; max-width: 100%; }
 .fh-email-editor .fh-email-button {
   display: inline-block;
   padding: 15px 28px;
@@ -63,6 +64,33 @@
 .fh-email-editor .fh-email-product-description { font-size: 14px; line-height: 1.5; color: #52525b; }
 .fh-email-editor .fh-email-product-price { font-size: 16px; font-weight: 800; color: #18181b; }
 .fh-email-editor .fh-email-product-link { font-size: 14px; font-weight: 700; color: var(--fh-brand, #18181b); }
+
+/* Lápiz para editar el botón seleccionado: a la derecha, o a la izquierda si el botón va a la derecha. */
+.fh-email-editor .fh-email-button-edit {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  margin-left: 10px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #18181b;
+  border-radius: 999px;
+  background: #fff;
+  color: #18181b;
+  cursor: pointer;
+}
+.fh-email-editor .fh-email-button-edit:hover { background: #f4f4f5; }
+.fh-email-editor .fh-email-button-edit:focus-visible { outline: 2px solid #18181b; outline-offset: 2px; }
+.fh-email-editor .fh-email-button-wrap[data-align='right'] .fh-email-button-edit { left: auto; right: 100%; margin-left: 0; margin-right: 10px; }
+
+/* El botón seleccionado se resalta solo a él, no a toda la fila.
+   La clase de selección la recibe el contenedor que crea ReactNodeViewRenderer. */
+.fh-email-editor .ProseMirror-selectednode:has(.fh-email-button-wrap) { outline: none; }
+.fh-email-editor .ProseMirror-selectednode .fh-email-button { outline: 2px solid #2563eb; outline-offset: 3px; }
 
 .fh-email-editor .ProseMirror-selectednode {
   outline: 2px solid #2563eb;
