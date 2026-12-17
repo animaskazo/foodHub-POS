@@ -10,7 +10,6 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
 import { uploadImage } from '@/services/storageService';
 import { contrastText, NAME_VARIABLE, safeColor, safeHref } from '../../../supabase/functions/_shared/marketing-email.js';
 import { EmailButton, EmailProduct } from './emailNodes';
@@ -41,6 +40,26 @@ function ToolButton({ label, icon: Icon, active, disabled, onClick }) {
       )}
     >
       <Icon className="size-4" aria-hidden="true" />
+    </button>
+  );
+}
+
+function InsertButton({ label, title, icon: Icon, active, disabled, onClick }) {
+  return (
+    <button
+      type="button"
+      title={title}
+      aria-pressed={active ?? undefined}
+      disabled={disabled}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={onClick}
+      className={cn(
+        'inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 hover:text-black focus-visible:outline-2 focus-visible:outline-black disabled:pointer-events-none disabled:opacity-40',
+        active && 'bg-gray-900 text-white hover:bg-gray-800 hover:text-white',
+      )}
+    >
+      <Icon className="size-4" aria-hidden="true" />
+      {label}
     </button>
   );
 }
@@ -168,46 +187,44 @@ export default function EmailEditor({ content, onChange, brand, organizationId, 
   const color = safeColor(brand?.color);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+    <div className="rounded-2xl border border-gray-200 bg-white">
       {!readOnly && (
-        <div role="toolbar" aria-label="Formato del correo"
-          className="sticky top-0 z-10 flex items-center gap-1 overflow-x-auto border-b border-gray-200 bg-white/95 px-2 py-2 backdrop-blur">
-          <label className="sr-only" htmlFor="email-block-type">Tipo de texto</label>
-          <select id="email-block-type" value={state.block || 'paragraph'} onChange={(event) => setBlock(event.target.value)}
-            className="h-9 shrink-0 rounded-lg border border-gray-200 bg-white px-2 text-sm font-medium text-gray-800 focus-visible:outline-2 focus-visible:outline-black">
-            {BLOCK_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
-          </select>
-          <Divider />
-          <ToolButton label="Negrita" icon={Bold} active={state.bold} onClick={() => chain().toggleBold().run()} />
-          <ToolButton label="Cursiva" icon={Italic} active={state.italic} onClick={() => chain().toggleItalic().run()} />
-          <ToolButton label="Subrayado" icon={Underline} active={state.underline} onClick={() => chain().toggleUnderline().run()} />
-          <ToolButton label="Tachado" icon={Strikethrough} active={state.strike} onClick={() => chain().toggleStrike().run()} />
-          <ToolButton label="Enlace" icon={Link2} active={state.link} onClick={openLinkDialog} />
-          <Divider />
-          <ToolButton label="Alinear a la izquierda" icon={AlignLeft} active={state.alignLeft} onClick={() => chain().setTextAlign('left').run()} />
-          <ToolButton label="Centrar" icon={AlignCenter} active={state.alignCenter} onClick={() => chain().setTextAlign('center').run()} />
-          <ToolButton label="Alinear a la derecha" icon={AlignRight} active={state.alignRight} onClick={() => chain().setTextAlign('right').run()} />
-          <Divider />
-          <ToolButton label="Lista con viñetas" icon={List} active={state.bulletList} onClick={() => chain().toggleBulletList().run()} />
-          <ToolButton label="Lista numerada" icon={ListOrdered} active={state.orderedList} onClick={() => chain().toggleOrderedList().run()} />
-          <ToolButton label="Destacar párrafo" icon={Quote} active={state.blockquote} onClick={() => chain().toggleBlockquote().run()} />
-          <ToolButton label="Línea divisoria" icon={Minus} onClick={() => chain().setHorizontalRule().run()} />
-          <Divider />
-          <ToolButton label={uploading ? 'Subiendo imagen…' : 'Insertar imagen'} icon={ImagePlus} disabled={uploading} onClick={() => fileInput.current?.click()} />
-          <ToolButton label={state.button ? 'Editar botón' : 'Insertar botón'} icon={MousePointerClick} active={state.button} onClick={openButtonDialog} />
-          <ToolButton label="Insertar producto" icon={ShoppingBag} onClick={() => setDialog({ type: 'product' })} />
-          <ToolButton label="Insertar el nombre del cliente" icon={UserRound} onClick={() => chain().insertContent(NAME_VARIABLE).run()} />
-          <Divider />
-          <ToolButton label="Deshacer" icon={Undo2} disabled={!state.canUndo} onClick={() => chain().undo().run()} />
-          <ToolButton label="Rehacer" icon={Redo2} disabled={!state.canRedo} onClick={() => chain().redo().run()} />
-          <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleImage} />
-        </div>
-      )}
+        // Sticky dentro del panel que hace scroll (Layout): siempre a mano mientras se escribe.
+        <div className="sticky top-0 z-10 rounded-t-2xl border-b border-gray-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
+          <div role="toolbar" aria-label="Formato del texto" className="flex flex-wrap items-center gap-1 px-2 pt-2">
+            <label className="sr-only" htmlFor="email-block-type">Tipo de texto</label>
+            <select id="email-block-type" value={state.block || 'paragraph'} onChange={(event) => setBlock(event.target.value)}
+              className="h-9 shrink-0 rounded-lg border border-gray-200 bg-white px-2 text-sm font-medium text-gray-800 focus-visible:outline-2 focus-visible:outline-black">
+              {BLOCK_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
+            </select>
+            <Divider />
+            <ToolButton label="Negrita" icon={Bold} active={state.bold} onClick={() => chain().toggleBold().run()} />
+            <ToolButton label="Cursiva" icon={Italic} active={state.italic} onClick={() => chain().toggleItalic().run()} />
+            <ToolButton label="Subrayado" icon={Underline} active={state.underline} onClick={() => chain().toggleUnderline().run()} />
+            <ToolButton label="Tachado" icon={Strikethrough} active={state.strike} onClick={() => chain().toggleStrike().run()} />
+            <ToolButton label="Enlace" icon={Link2} active={state.link} onClick={openLinkDialog} />
+            <Divider />
+            <ToolButton label="Alinear a la izquierda" icon={AlignLeft} active={state.alignLeft} onClick={() => chain().setTextAlign('left').run()} />
+            <ToolButton label="Centrar" icon={AlignCenter} active={state.alignCenter} onClick={() => chain().setTextAlign('center').run()} />
+            <ToolButton label="Alinear a la derecha" icon={AlignRight} active={state.alignRight} onClick={() => chain().setTextAlign('right').run()} />
+            <Divider />
+            <ToolButton label="Lista con viñetas" icon={List} active={state.bulletList} onClick={() => chain().toggleBulletList().run()} />
+            <ToolButton label="Lista numerada" icon={ListOrdered} active={state.orderedList} onClick={() => chain().toggleOrderedList().run()} />
+            <ToolButton label="Destacar párrafo" icon={Quote} active={state.blockquote} onClick={() => chain().toggleBlockquote().run()} />
+          </div>
 
-      {state.button && !readOnly && (
-        <div className="flex items-center justify-between gap-3 border-b border-blue-100 bg-blue-50 px-4 py-2 text-sm text-blue-900">
-          <span>Botón seleccionado</span>
-          <Button size="sm" variant="outline" onClick={openButtonDialog}>Editar botón</Button>
+          <div role="toolbar" aria-label="Insertar en el correo" className="flex flex-wrap items-center gap-1 px-2 pb-2 pt-1">
+            <InsertButton label={uploading ? 'Subiendo…' : 'Imagen'} title="Insertar imagen" icon={ImagePlus} disabled={uploading} onClick={() => fileInput.current?.click()} />
+            <InsertButton label={state.button ? 'Editar botón' : 'Botón'} title={state.button ? 'Editar el botón seleccionado' : 'Insertar botón'} icon={MousePointerClick} active={state.button} onClick={openButtonDialog} />
+            <InsertButton label="Producto" title="Insertar un producto del catálogo" icon={ShoppingBag} onClick={() => setDialog({ type: 'product' })} />
+            <InsertButton label="Nombre del cliente" title="Insertar el nombre del cliente" icon={UserRound} onClick={() => chain().insertContent(NAME_VARIABLE).run()} />
+            <InsertButton label="Línea" title="Insertar línea divisoria" icon={Minus} onClick={() => chain().setHorizontalRule().run()} />
+            <div className="ml-auto flex items-center gap-1">
+              <ToolButton label="Deshacer" icon={Undo2} disabled={!state.canUndo} onClick={() => chain().undo().run()} />
+              <ToolButton label="Rehacer" icon={Redo2} disabled={!state.canRedo} onClick={() => chain().redo().run()} />
+            </div>
+            <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleImage} />
+          </div>
         </div>
       )}
 
