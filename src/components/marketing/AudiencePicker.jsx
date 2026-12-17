@@ -42,7 +42,7 @@ export default function AudiencePicker({ audience, onChange, reachable, withoutE
 
   return (
     <div className="space-y-5">
-      <fieldset disabled={readOnly} className="grid gap-3 md:grid-cols-2">
+      <fieldset disabled={readOnly} className="grid gap-3 md:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2">
         <legend className="sr-only">Destinatarios</legend>
         <ModeOption checked={mode === 'all'} onChange={() => onChange({ mode: 'all' })}
           title={`Todos los clientes con correo (${reachable.length})`}

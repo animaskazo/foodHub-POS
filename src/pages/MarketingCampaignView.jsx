@@ -29,12 +29,12 @@ const dateTime = new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeSty
 
 const pickDraft = (campaign) => Object.fromEntries(EDITABLE.map((key) => [key, campaign[key]]));
 
-function TextField({ id, label, hint, value, onChange, maxLength, placeholder }) {
+function TextField({ id, label, hideLabel = false, hint, value, onChange, maxLength, placeholder }) {
   const near = maxLength && value.length > maxLength * 0.8;
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-sm font-semibold text-gray-900">{label}</label>
+        <label htmlFor={id} className={hideLabel ? 'sr-only' : 'text-sm font-semibold text-gray-900'}>{label}</label>
         {near && <span className="text-xs tabular-nums text-gray-500">{value.length}/{maxLength}</span>}
       </div>
       <input id={id} value={value} maxLength={maxLength} placeholder={placeholder} onChange={(event) => onChange(event.target.value)}
@@ -401,21 +401,26 @@ export default function MarketingCampaignView() {
         )}
 
         {isDraft && step === 'audience' && (
-          <div className="max-w-3xl space-y-8">
-            <section aria-label="Asunto" className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5">
-              <TextField id="campaign-subject" label="Asunto" value={draft.subject} maxLength={MAX_SUBJECT_LENGTH}
-                onChange={(subject) => update({ subject })} placeholder="Ej.: 20% de descuento este fin de semana"
-                hint="Usa {{nombre}} para personalizarlo." />
-              <TextField id="campaign-preheader" label="Texto de vista previa (opcional)" value={draft.preheader} maxLength={MAX_PREHEADER_LENGTH}
-                onChange={(preheader) => update({ preheader })} placeholder="Se muestra junto al asunto" />
-              <InboxPreview brand={brand} subject={draft.subject} preheader={draft.preheader} />
-            </section>
+          <div className="space-y-6">
+            <div className="grid items-start gap-6 lg:grid-cols-2">
+              <section aria-labelledby="subject-heading" className="space-y-3">
+                <h3 id="subject-heading" className="text-lg font-semibold text-gray-900">Asunto</h3>
+                <div className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5">
+                  <TextField id="campaign-subject" label="Asunto" hideLabel value={draft.subject} maxLength={MAX_SUBJECT_LENGTH}
+                    onChange={(subject) => update({ subject })} placeholder="Ej.: 20% de descuento este fin de semana"
+                    hint="Usa {{nombre}} para personalizarlo." />
+                  <TextField id="campaign-preheader" label="Texto de vista previa (opcional)" value={draft.preheader} maxLength={MAX_PREHEADER_LENGTH}
+                    onChange={(preheader) => update({ preheader })} placeholder="Se muestra junto al asunto" />
+                  <InboxPreview brand={brand} subject={draft.subject} preheader={draft.preheader} />
+                </div>
+              </section>
 
-            <section aria-labelledby="audience-heading" className="space-y-4">
-              <h3 id="audience-heading" className="text-lg font-semibold text-gray-900">Destinatarios</h3>
-              <AudiencePicker audience={draft.audience} onChange={(value) => update({ audience: value })}
-              reachable={audience.reachable} withoutEmail={audience.withoutEmail} unsubscribed={audience.unsubscribed} />
-            </section>
+              <section aria-labelledby="audience-heading" className="space-y-3">
+                <h3 id="audience-heading" className="text-lg font-semibold text-gray-900">Destinatarios</h3>
+                <AudiencePicker audience={draft.audience} onChange={(value) => update({ audience: value })}
+                  reachable={audience.reachable} withoutEmail={audience.withoutEmail} unsubscribed={audience.unsubscribed} />
+              </section>
+            </div>
             <div className="flex justify-end">
               <Button onClick={() => setStep('review')} disabled={!recipientCount || !subjectOk}>Revisar y enviar</Button>
             </div>
