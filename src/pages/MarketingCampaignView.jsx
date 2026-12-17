@@ -6,8 +6,8 @@ import { useAuth } from '@/components/AuthContext';
 import { Button } from '@/components/ui/button';
 import ConfirmModal from '@/components/ui/ConfirmModal';
 import { SectionLoader } from '@/components/ui/Spinner';
-import { SettingsSegmented } from '@/components/settings/SettingsPrimitives';
 import EmailEditor from '@/components/marketing/EmailEditor';
+import CampaignStepper from '@/components/marketing/CampaignStepper';
 import EmailPreview from '@/components/marketing/EmailPreview';
 import AudiencePicker from '@/components/marketing/AudiencePicker';
 import { cn } from '@/lib/utils';
@@ -289,6 +289,20 @@ export default function MarketingCampaignView() {
   const subjectOk = Boolean(draft.subject.trim());
   const contentOk = hasContent(draft.content);
   const readyToSend = subjectOk && contentOk && recipientCount > 0 && saveState !== 'error';
+  const stepperSteps = [
+    {
+      value: 'content', label: 'Contenido', done: subjectOk && contentOk, warning: !(subjectOk && contentOk),
+      detail: !subjectOk ? 'Falta el asunto' : !contentOk ? 'Falta el contenido' : 'Listo',
+    },
+    {
+      value: 'audience', label: 'Destinatarios', done: recipientCount > 0, warning: recipientCount === 0,
+      detail: recipientCount ? `${recipientCount} ${recipientCount === 1 ? 'cliente' : 'clientes'}` : 'Sin destinatarios',
+    },
+    {
+      value: 'review', label: 'Revisar y enviar', done: false, warning: false,
+      detail: readyToSend ? 'Listo para enviar' : 'Completa los pasos anteriores',
+    },
+  ];
   const status = CAMPAIGN_STATUS[campaign.status] || CAMPAIGN_STATUS.draft;
 
   return (
@@ -331,7 +345,11 @@ export default function MarketingCampaignView() {
               )}
             </div>
           </div>
-          {isDraft && <SettingsSegmented label="Pasos de la campaña" options={STEPS} value={step} onChange={setStep} className="max-w-xl" />}
+          {isDraft && (
+            <div className="max-w-3xl rounded-2xl border border-gray-200 bg-white px-3 py-3 sm:px-5">
+              <CampaignStepper steps={stepperSteps} current={step} onChange={setStep} />
+            </div>
+          )}
         </header>
 
         {!isDraft && (
