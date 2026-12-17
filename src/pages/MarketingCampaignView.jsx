@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, CircleAlert, Copy, Mail, RefreshCw, Send, Users } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, CircleAlert, Copy, Mail, Pencil, RefreshCw, Send, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -316,11 +316,16 @@ export default function MarketingCampaignView() {
             <div className="flex min-w-0 flex-1 items-center gap-3">
               {isDraft ? (
                 <>
-                  <label htmlFor="campaign-name" className="sr-only">Nombre de la campaña</label>
-                  <input id="campaign-name" value={draft.name} maxLength={120}
-                    onChange={(event) => update({ name: event.target.value })}
-                    onBlur={() => { if (!draft.name.trim()) update({ name: 'Campaña sin título' }); }}
-                    className="min-w-0 flex-1 rounded-lg bg-transparent px-1 py-1 text-2xl font-bold tracking-tight text-gray-900 hover:bg-white focus-visible:bg-white focus-visible:outline-2 focus-visible:outline-black md:text-3xl" />
+                  {/* El lápiz y el fondo al pasar el mouse indican que el nombre se puede editar; clic en el lápiz enfoca el campo. */}
+                  <label htmlFor="campaign-name" title="Cambiar el nombre"
+                    className="group flex min-w-0 max-w-full cursor-text items-center gap-2 rounded-lg px-1 hover:bg-white focus-within:bg-white focus-within:outline-2 focus-within:outline-black">
+                    <span className="sr-only">Nombre de la campaña</span>
+                    <input id="campaign-name" value={draft.name} maxLength={120} size={Math.max(draft.name.length, 8)}
+                      onChange={(event) => update({ name: event.target.value })}
+                      onBlur={() => { if (!draft.name.trim()) update({ name: 'Campaña sin título' }); }}
+                      className="min-w-0 max-w-full bg-transparent py-1 text-2xl font-bold tracking-tight text-gray-900 outline-none field-sizing-content md:text-3xl" />
+                    <Pencil className="size-5 shrink-0 text-gray-900" aria-hidden="true" />
+                  </label>
                 </>
               ) : (
                 <h1 className="truncate text-2xl font-bold tracking-tight text-gray-900 md:text-3xl">{campaign.name}</h1>
