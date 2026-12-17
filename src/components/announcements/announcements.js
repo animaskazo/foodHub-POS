@@ -2,6 +2,8 @@
 // y cada uno una sola vez por navegador (clave en localStorage).
 // Las claves existentes se conservan para no volver a mostrar anuncios ya vistos.
 export const ANNOUNCEMENTS = [
+  // Email marketing va primero: es el más reciente y quienes ya vieron los anteriores no los vuelven a ver.
+  { id: 'email-marketing', storageKey: 'foodhub-email-marketing-welcome-v1', roles: ['owner', 'admin', 'manager'] },
   { id: 'reviews', storageKey: 'foodhub-reviews-welcome-v1', roles: ['owner', 'admin', 'manager'] },
   { id: 'daily-board', storageKey: 'foodhub-daily-board-welcome-v1' },
 ];

@@ -28,6 +28,7 @@ import StockNotifications from '../components/StockNotifications';
 import OnboardingChecklist from '../components/dashboard/OnboardingChecklist';
 import { FeatureAnnouncement } from '@/components/announcements/FeatureAnnouncement';
 import { ReviewsAnnouncementArt } from '@/components/announcements/ReviewsAnnouncementArt';
+import { MarketingAnnouncementArt } from '@/components/announcements/MarketingAnnouncementArt';
 import { nextAnnouncement, markAnnouncementSeen } from '@/components/announcements/announcements';
 import TransactionList from '../components/pos/TransactionList';
 import PrintableReceipt from '../components/pos/PrintableReceipt';
@@ -161,6 +162,12 @@ const DashboardView = () => {
     markAnnouncementSeen(announcement);
     setAnnouncement(nextAnnouncement({ role, isSuperAdmin }));
   }, [announcement, role, isSuperAdmin]);
+
+  const openMarketing = () => {
+    markAnnouncementSeen(announcement);
+    setAnnouncement(null);
+    navigate('/marketing');
+  };
 
   const openReviews = () => {
     markAnnouncementSeen(announcement);
@@ -1036,6 +1043,24 @@ const DashboardView = () => {
         </div>
       </div>
 
+
+      {announcement?.id === 'email-marketing' && (
+        <FeatureAnnouncement
+          eyebrow="Nuevo"
+          title="Envía promociones a tus clientes por correo"
+          description={(
+            <>
+              <p>Con Email marketing armas un correo con tus fotos, productos y un botón para pedir, y lo envías a los clientes que te dejaron su correo.</p>
+              <p className="mt-2">Elige a todos o solo a algunos, como los más frecuentes, y envíate una prueba antes de mandarlo.</p>
+            </>
+          )}
+          media={<MarketingAnnouncementArt />}
+          primaryLabel="Crear una campaña"
+          onPrimary={openMarketing}
+          onClose={closeAnnouncement}
+          closeLabel="Cerrar anuncio de email marketing"
+        />
+      )}
 
       {announcement?.id === 'reviews' && (
         <FeatureAnnouncement
