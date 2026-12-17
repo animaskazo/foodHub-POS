@@ -8,6 +8,7 @@ import { X } from 'lucide-react';
 import AddressAutocomplete from '../ui/AddressAutocomplete';
 import AddressMap from '../pos/AddressMap';
 import Modal from '../ui/Modal';
+import CheckoutTermsNotice from './CheckoutTermsNotice';
 import { calculateDiscount } from '../../services/couponService';
 
 const InputField = ({ icon: Icon, label, isLoading, rightElement, ...props }) => (
@@ -1279,6 +1280,8 @@ if (!forcedMethod && isValidatedAddress && !preFetchedCoords) return;
               </div>
             )}
           </button>
+
+          <CheckoutTermsNotice storeName={org?.name} />
         </div>
       </div>
 
