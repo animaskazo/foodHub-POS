@@ -8,6 +8,7 @@ import PaymentProcessingView from '../components/public/PaymentProcessingView';
 import CheckoutForm from '../components/public/CheckoutForm';
 import OrderConfirmation from '../components/public/OrderConfirmation';
 import OrderError from '../components/public/OrderError';
+import TrackOrderModal from '../components/public/TrackOrderModal';
 import ProductDetailView from '../components/public/ProductDetailView';
 import { ArrowLeft, Info } from 'lucide-react';
 import { getOrganizationByName, getPublicCatalog, createPublicOrder, getTableByQrToken, getTableAccount, appendToTableOrder } from '../services/publicOrderService';
@@ -67,6 +68,9 @@ const OrderView = () => {
     }
     return null;
   });
+  // "Seguir mi pedido": modal de búsqueda y pedido encontrado (se muestra en la vista de confirmación).
+  const [trackOpen, setTrackOpen] = useState(false);
+  const [trackingOrder, setTrackingOrder] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Marquee del banner de cierre (mobile, solo si el texto no cabe)
   const bannerViewportRef = useRef(null);
@@ -1070,6 +1074,7 @@ const OrderView = () => {
             onViewCart={() => setStep(2)}
             isOpen={isOpen}
             orderingBlocked={storeForceClosed}
+            onTrackOrder={qrTable ? undefined : () => setTrackOpen(true)}
           />
         )}
         {step === 1 && hasAccount && !showAccount && (
@@ -1126,6 +1131,7 @@ const OrderView = () => {
           <OrderConfirmation
             order={submittedOrder}
             org={org}
+            tracking={trackingOrder}
           />
         )}
         {step === 5 && (
@@ -1162,6 +1168,18 @@ const OrderView = () => {
           onBack={() => setEditingCartItem(null)}
         />
       )}
+      <TrackOrderModal
+        isOpen={trackOpen}
+        onClose={() => setTrackOpen(false)}
+        organizationId={org?.id}
+        onFound={(found) => {
+          setTrackOpen(false);
+          setSubmittedOrder(found);
+          setTrackingOrder(true);
+          setStep(4);
+          window.scrollTo({ top: 0 });
+        }}
+      />
       </div>
     </div>
   );

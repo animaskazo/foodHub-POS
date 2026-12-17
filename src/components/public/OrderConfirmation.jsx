@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, CalendarClock, Copy, ExternalLink, MapPin, ChevronRight } from 'lucide-react';
+import { Check, CalendarClock, Copy, ExternalLink, MapPin, ChevronRight, PackageSearch, X } from 'lucide-react';
 import { FullScreenSpinner } from '@/components/ui/Spinner';
 import { getPublicOrderById } from '../../services/publicOrderService';
 
@@ -20,7 +20,11 @@ const STATUS_STEP = { scheduled: 0, pending: 0, confirmed: 0, preparing: 1, read
 
 const STEPS = ['Recibido', 'Preparando', 'Listo'];
 
-const OrderConfirmation = ({ order, org }) => {
+// Estados en que el pedido ya no cambia: se deja de consultar.
+const FINAL_STATUSES = ['delivered', 'cancelled'];
+const REFRESH_MS = 20000;
+
+const OrderConfirmation = ({ order, org, tracking = false }) => {
   const [visible, setVisible] = useState(false);
   const [dbOrder, setDbOrder] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -46,6 +50,27 @@ const OrderConfirmation = ({ order, org }) => {
 
     fetchOrderDetails();
   }, [order?.id]);
+
+  // Mientras el pedido siga en curso, refresca el estado cada 20 s (y al volver a la pestaña).
+  const liveStatus = dbOrder?.status;
+  useEffect(() => {
+    if (!order?.id || !liveStatus || FINAL_STATUSES.includes(liveStatus)) return undefined;
+    const refresh = async () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const data = await getPublicOrderById(order.id);
+        if (data) setDbOrder(data);
+      } catch (e) {
+        console.error('No se pudo actualizar el estado del pedido', e);
+      }
+    };
+    const timer = setInterval(refresh, REFRESH_MS);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [order?.id, liveStatus]);
 
   if (loading) {
     return (
@@ -118,11 +143,15 @@ const OrderConfirmation = ({ order, org }) => {
 
           {/* Encabezado */}
           <div className="text-center">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-black">
-              <Check className="h-7 w-7 text-white" strokeWidth={2.6} />
+            <div className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full ${isCancelled ? 'bg-gray-200' : 'bg-black'}`}>
+              {isCancelled
+                ? <X className="h-7 w-7 text-gray-700" strokeWidth={2.6} />
+                : tracking
+                  ? <PackageSearch className="h-7 w-7 text-white" strokeWidth={2.2} />
+                  : <Check className="h-7 w-7 text-white" strokeWidth={2.6} />}
             </div>
             <h1 className="mt-4 text-2xl md:text-3xl font-black tracking-tight text-gray-950">
-              {isCancelled ? 'Pedido cancelado' : '¡Pedido recibido!'}
+              {isCancelled ? 'Pedido cancelado' : tracking ? 'Estado de tu pedido' : '¡Pedido recibido!'}
             </h1>
             <p className="mt-1 text-sm text-gray-500">
               {STATUS_TEXT[status] || 'Te avisaremos cuando esté listo.'}
@@ -367,7 +396,7 @@ const OrderConfirmation = ({ order, org }) => {
             }}
             className="flex w-full items-center justify-center gap-2 rounded-full border-2 border-gray-200 bg-white py-4 font-bold text-gray-800 transition-colors hover:bg-gray-50 active:scale-[0.98]"
           >
-            Hacer otro pedido
+            {tracking ? 'Volver al menú' : 'Hacer otro pedido'}
             <ChevronRight className="h-5 w-5" />
           </button>
         </div>

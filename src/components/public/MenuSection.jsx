@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { X, Plus, Check, MapPin, ExternalLink, Clock, ChefHat } from 'lucide-react';
+import { X, Plus, Check, MapPin, ExternalLink, Clock, ChefHat, PackageSearch } from 'lucide-react';
 import ProductDetailView from './ProductDetailView';
 import ProductMedia from './ProductMedia';
 import ProductImageFallback from '../ui/ProductImageFallback';
@@ -173,7 +173,7 @@ const ProductCard = ({ product, quantity, cartItemId, onAdd, onAddDirect, onUpda
 
 
 // ── Menu Section (Step 1) ─────────────────────────────────────
-const MenuSection = ({ org, categories, products, cartItems, onAddItem, onUpdateQty, onRemoveItem, onViewCart, isOpen, orderingBlocked = false }) => {
+const MenuSection = ({ org, categories, products, cartItems, onAddItem, onUpdateQty, onRemoveItem, onViewCart, isOpen, orderingBlocked = false, onTrackOrder }) => {
   const [activeCategory, setActiveCategory] = useState('all');
   const [isHoursModalOpen, setIsHoursModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -391,7 +391,15 @@ const MenuSection = ({ org, categories, products, cartItems, onAddItem, onUpdate
                 }}
               />
             </div>
-            {/* Address button on cover removed as it will be next to hours */}
+            {onTrackOrder && (
+              <button
+                type="button"
+                onClick={onTrackOrder}
+                className="absolute right-3 top-3 z-30 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-white/95 px-3.5 text-[13px] font-bold text-gray-900 shadow-md backdrop-blur transition-colors hover:bg-white active:scale-95 focus-visible:outline-2 focus-visible:outline-black"
+              >
+                <PackageSearch className="h-4 w-4 shrink-0" aria-hidden="true" /> Seguir mi pedido
+              </button>
+            )}
           </div>
 
           <div ref={infoRef} className="pt-10 pb-2 px-4">

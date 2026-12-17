@@ -692,3 +692,15 @@ export const appendToTableOrder = async ({ organizationId, tableId, cartItems })
     total: Number(target.total) + cartTotal,
   };
 };
+
+// "Seguir mi pedido": busca un pedido online del local por número y teléfono del cliente.
+// Devuelve { id, order_number } o null si no coincide.
+export const findPublicOrder = async ({ organizationId, orderNumber, phone }) => {
+  const { data, error } = await supabase.rpc('public_find_order', {
+    p_organization_id: organizationId,
+    p_order_number: orderNumber,
+    p_phone: phone,
+  });
+  if (error) throw error;
+  return data?.[0] || null;
+};
