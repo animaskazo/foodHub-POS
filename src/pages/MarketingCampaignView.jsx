@@ -19,9 +19,9 @@ import { audienceRecipientCount, CAMPAIGN_STATUS, splitAudience } from '@/utils/
 import { hasContent, MAX_PREHEADER_LENGTH, MAX_SUBJECT_LENGTH } from '../../supabase/functions/_shared/marketing-email.js';
 
 const STEPS = [
-  { value: 'content', label: 'Contenido' },
-  { value: 'audience', label: 'Asunto y destinatarios' },
-  { value: 'review', label: 'Revisar y enviar' },
+  { value: 'content', label: 'Contenido', description: 'Escribe el correo. A la derecha ves cómo lo recibirán tus clientes.' },
+  { value: 'audience', label: 'Asunto y destinatarios', description: 'Elige el asunto y a quiénes les llegará.' },
+  { value: 'review', label: 'Revisar y enviar', description: 'Confirma que todo esté listo y envía la campaña.' },
 ];
 const EDITABLE = ['name', 'subject', 'preheader', 'content', 'audience'];
 const SAVE_DELAY = 800;
@@ -164,6 +164,7 @@ export default function MarketingCampaignView() {
   const timer = useRef(null);
   const orgId = organization?.id;
   const step = STEPS.some((item) => item.value === searchParams.get('step')) ? searchParams.get('step') : 'content';
+  const currentIndex = STEPS.findIndex((item) => item.value === step);
   const setStep = (value) => setSearchParams((params) => { params.set('step', value); return params; }, { replace: true });
 
   useEffect(() => {
@@ -369,6 +370,15 @@ export default function MarketingCampaignView() {
               <CampaignStepper steps={stepperSteps} current={step} onChange={setStep} />
             </div>
           )}
+          {isDraft && (
+            <div className="pt-2">
+              <h2 className="text-xl font-bold tracking-tight text-gray-900">
+                <span className="mr-2 text-gray-400 tabular-nums">{currentIndex + 1}.</span>
+                {STEPS[currentIndex].label}
+              </h2>
+              <p className="mt-1 text-sm text-gray-500">{STEPS[currentIndex].description}</p>
+            </div>
+          )}
         </header>
 
         {!isDraft && (
@@ -402,7 +412,7 @@ export default function MarketingCampaignView() {
             </section>
 
             <section aria-labelledby="audience-heading" className="space-y-4">
-              <h2 id="audience-heading" className="text-lg font-semibold text-gray-900">Destinatarios</h2>
+              <h3 id="audience-heading" className="text-lg font-semibold text-gray-900">Destinatarios</h3>
               <AudiencePicker audience={draft.audience} onChange={(value) => update({ audience: value })}
               reachable={audience.reachable} withoutEmail={audience.withoutEmail} unsubscribed={audience.unsubscribed} />
             </section>
