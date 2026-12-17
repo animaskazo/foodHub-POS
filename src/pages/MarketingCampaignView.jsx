@@ -16,7 +16,7 @@ import {
   isMarketingNotEnabled, retryFailedRecipients, sendTestEmail, startCampaign, updateCampaign,
 } from '@/services/marketingService';
 import { audienceRecipientCount, CAMPAIGN_STATUS, splitAudience } from '@/utils/marketing';
-import { contrastText, hasContent, MAX_PREHEADER_LENGTH, MAX_SUBJECT_LENGTH, safeColor } from '../../supabase/functions/_shared/marketing-email.js';
+import { hasContent, MAX_PREHEADER_LENGTH, MAX_SUBJECT_LENGTH } from '../../supabase/functions/_shared/marketing-email.js';
 
 const STEPS = [
   { value: 'content', label: 'Contenido' },
@@ -44,24 +44,16 @@ function TextField({ id, label, hint, value, onChange, maxLength, placeholder })
   );
 }
 
-// Cómo aparece el correo en la bandeja de entrada, con un nombre de ejemplo.
+// Una fila de bandeja de entrada, como la ve el cliente. {{nombre}} se muestra con un nombre de ejemplo.
 function InboxPreview({ brand, subject, preheader }) {
-  const sample = (text) => (text || '').replaceAll('{{nombre}}', 'Camila');
+  const sample = (text) => (text || '').replaceAll('{{nombre}}', 'Camila').trim();
   return (
-    <div className="rounded-xl bg-gray-50 p-3">
-      <p className="text-xs font-medium text-gray-500">Así se verá en la bandeja de entrada</p>
-      <div className="mt-2 flex items-start gap-3 rounded-lg border border-gray-200 bg-white p-3">
-        <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-bold"
-          style={{ background: safeColor(brand?.color), color: contrastText(brand?.color) }}>
-          {(brand?.name || '?').trim().charAt(0).toUpperCase()}
-        </span>
-        <div className="min-w-0 flex-1 text-sm">
-          <p className="truncate font-semibold text-gray-900">{brand?.name}</p>
-          <p className={cn('truncate', subject.trim() ? 'font-semibold text-gray-900' : 'italic text-gray-400')}>{sample(subject) || 'Sin asunto'}</p>
-          {preheader.trim() && <p className="truncate text-gray-500">{sample(preheader)}</p>}
-        </div>
-      </div>
-    </div>
+    <p className="truncate rounded-xl bg-gray-50 px-4 py-3 text-sm" aria-label="Así se verá en la bandeja de entrada">
+      <span className="font-semibold text-gray-900">{brand?.name}</span>
+      <span className="mx-2 text-gray-300" aria-hidden="true">|</span>
+      <span className={subject.trim() ? 'font-semibold text-gray-900' : 'italic text-gray-400'}>{sample(subject) || 'Sin asunto'}</span>
+      {preheader.trim() && <span className="text-gray-500"> – {sample(preheader)}</span>}
+    </p>
   );
 }
 
@@ -400,17 +392,12 @@ export default function MarketingCampaignView() {
 
         {isDraft && step === 'audience' && (
           <div className="max-w-3xl space-y-8">
-            <section aria-labelledby="subject-heading" className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5">
-              <div>
-                <h2 id="subject-heading" className="text-lg font-semibold text-gray-900">Bandeja de entrada</h2>
-                <p className="text-sm text-gray-500">Lo primero que ven tus clientes, antes de abrir el correo.</p>
-              </div>
+            <section aria-label="Asunto" className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5">
               <TextField id="campaign-subject" label="Asunto" value={draft.subject} maxLength={MAX_SUBJECT_LENGTH}
                 onChange={(subject) => update({ subject })} placeholder="Ej.: 20% de descuento este fin de semana"
-                hint="Escribe {{nombre}} para incluir el nombre del cliente." />
-              <TextField id="campaign-preheader" label="Texto de vista previa" value={draft.preheader} maxLength={MAX_PREHEADER_LENGTH}
-                onChange={(preheader) => update({ preheader })} placeholder="Aparece junto al asunto en la bandeja"
-                hint="Opcional. Complementa el asunto." />
+                hint="Usa {{nombre}} para personalizarlo." />
+              <TextField id="campaign-preheader" label="Texto de vista previa (opcional)" value={draft.preheader} maxLength={MAX_PREHEADER_LENGTH}
+                onChange={(preheader) => update({ preheader })} placeholder="Se muestra junto al asunto" />
               <InboxPreview brand={brand} subject={draft.subject} preheader={draft.preheader} />
             </section>
 
