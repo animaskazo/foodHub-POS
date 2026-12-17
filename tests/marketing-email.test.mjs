@@ -79,6 +79,9 @@ test('detecta contenido vacío y valida enlaces', () => {
   assert.equal(safeHref('ftp://x'), '');
   assert.equal(safeImageSrc('https://img.cl/a.jpg'), 'https://img.cl/a.jpg');
   assert.equal(normalizeUrl('mitienda.cl'), 'https://mitienda.cl');
+  assert.equal(safeHref(normalizeUrl('ftp://x')), '', 'otro esquema no se disfraza de https');
+  assert.equal(safeHref(normalizeUrl('javascript:alert(1)')), '');
+  assert.equal(normalizeUrl('mailto:a@b.cl'), 'mailto:a@b.cl');
   assert.equal(contrastText('#000000'), '#ffffff');
   assert.equal(contrastText('#ffffff'), '#18181b');
 });

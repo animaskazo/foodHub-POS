@@ -236,11 +236,11 @@ export default function EmailEditor({ content, onChange, brand, organizationId, 
         <LinkDialog initialHref={dialog.href} onClose={() => setDialog(null)} onSave={saveLink} />
       )}
       {dialog?.type === 'button' && (
-        <ButtonDialog initial={dialog} onClose={() => setDialog(null)} onSave={saveButton}
+        <ButtonDialog initial={dialog} brand={brand} onClose={() => setDialog(null)} onSave={saveButton}
           onRemove={dialog.editing ? () => { chain().deleteSelection().run(); setDialog(null); } : undefined} />
       )}
       {dialog?.type === 'product' && (
-        <ProductPickerModal organizationId={organizationId} onClose={() => setDialog(null)} onSelect={insertProduct} />
+        <ProductPickerModal organizationId={organizationId} logoUrl={brand?.logoUrl} onClose={() => setDialog(null)} onSelect={insertProduct} />
       )}
     </div>
   );

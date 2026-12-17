@@ -108,9 +108,10 @@ export function storeUrlFor(slug) {
 }
 
 // Acepta "mitienda.cl" y la completa con https://.
+// Si ya trae un esquema (ftp://, javascript:…) no lo toca, para que safeHref lo rechace.
 export function normalizeUrl(value) {
   const url = String(value || '').trim();
   if (!url) return '';
-  if (/^(https?:\/\/|mailto:|tel:)/i.test(url)) return url;
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(url) || /^(mailto|tel|javascript|data|vbscript|file):/i.test(url)) return url;
   return `https://${url}`;
 }

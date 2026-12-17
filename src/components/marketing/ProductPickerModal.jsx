@@ -6,7 +6,7 @@ import ProductImageFallback from '@/components/ui/ProductImageFallback';
 import { getProductsForEmail } from '@/services/marketingService';
 import { formatPrice } from '../../../supabase/functions/_shared/marketing-email.js';
 
-export default function ProductPickerModal({ organizationId, onClose, onSelect }) {
+export default function ProductPickerModal({ organizationId, logoUrl, onClose, onSelect }) {
   const [products, setProducts] = useState(null);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
@@ -41,23 +41,32 @@ export default function ProductPickerModal({ organizationId, onClose, onSelect }
         {!products && !error && <SectionLoader label="Cargando productos…" />}
         {products && (
           visible.length ? (
+            <>
+            <p className="text-xs text-gray-500" aria-live="polite">
+              {visible.length === 1 ? '1 producto.' : `${visible.length} productos.`} Elige uno para insertarlo en el correo.
+            </p>
             <ul className="max-h-[55vh] divide-y divide-gray-100 overflow-y-auto">
               {visible.map((product) => (
                 <li key={product.id}>
                   <button type="button" onClick={() => onSelect(product)}
-                    className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-black">
+                    className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-black">
                     {product.imageUrl
-                      ? <img src={product.imageUrl} alt="" className="size-12 shrink-0 rounded-lg object-cover" />
-                      : <ProductImageFallback className="size-12 shrink-0 rounded-lg" />}
+                      ? <img src={product.imageUrl} alt="" className="size-14 shrink-0 rounded-xl object-cover" />
+                      : (
+                        <span className="flex size-14 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
+                          <ProductImageFallback logoUrl={logoUrl} alt="" className="size-full" />
+                        </span>
+                      )}
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-gray-900">{product.name}</span>
-                      {!product.imageUrl && <span className="block text-xs text-gray-500">Sin foto</span>}
+                      <span className="line-clamp-2 text-sm font-semibold leading-snug text-gray-900">{product.name}</span>
+                      {!product.imageUrl && <span className="mt-0.5 block text-xs text-gray-500">Sin foto: se insertará solo con nombre y precio</span>}
                     </span>
                     <span className="text-sm font-semibold tabular-nums text-gray-900">{formatPrice(product.price)}</span>
                   </button>
                 </li>
               ))}
             </ul>
+            </>
           ) : (
             <p className="py-8 text-center text-sm text-gray-500">
               {products.length ? 'Ningún producto coincide con la búsqueda.' : 'Aún no tienes productos activos.'}
