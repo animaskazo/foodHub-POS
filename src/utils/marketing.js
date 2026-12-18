@@ -115,3 +115,70 @@ export function normalizeUrl(value) {
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(url) || /^(mailto|tel|javascript|data|vbscript|file):/i.test(url)) return url;
   return `https://${url}`;
 }
+
+// ── Panel de superadministrador ──
+
+const isValidEmailAddress = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || '').trim());
+
+// Resumen de email marketing de un negocio: campañas, correos enviados y estado de su base.
+export function summarizeMarketing(campaigns = [], customers = [], now = new Date()) {
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  const launched = campaigns.filter((c) => c.status !== 'draft');
+  const sum = (list, key) => list.reduce((total, item) => total + (Number(item[key]) || 0), 0);
+  const thisMonth = launched.filter((c) => new Date(c.sending_started_at || c.sent_at || c.created_at).getTime() >= monthStart);
+  const sent = sum(launched, 'sent_count');
+  const failed = sum(launched, 'failed_count');
+  const lastSent = launched
+    .map((c) => c.sent_at || c.sending_started_at)
+    .filter(Boolean)
+    .sort()
+    .pop() || null;
+  const withEmail = customers.filter((c) => isValidEmailAddress(c.email));
+  return {
+    campaigns: campaigns.length,
+    drafts: campaigns.length - launched.length,
+    launched: launched.length,
+    sent,
+    failed,
+    sentThisMonth: sum(thisMonth, 'sent_count'),
+    deliveryRate: sent + failed > 0 ? sent / (sent + failed) : null,
+    lastSentAt: lastSent,
+    customersWithEmail: withEmail.length,
+    unsubscribed: withEmail.filter((c) => c.email_marketing_unsubscribed_at).length,
+  };
+}
+
+// Conteos de los envíos de una campaña, bajas posteriores y errores más repetidos.
+export function summarizeDeliveries(deliveries = [], unsubscribedAt = {}, campaign = {}) {
+  const counts = { total: deliveries.length, sent: 0, failed: 0, pending: 0, retried: 0, unsubscribed: 0 };
+  const errors = new Map();
+  const since = campaign.sending_started_at ? new Date(campaign.sending_started_at).getTime() : null;
+  for (const delivery of deliveries) {
+    if (delivery.status === 'sent') counts.sent += 1;
+    else if (delivery.status === 'failed') counts.failed += 1;
+    else counts.pending += 1;
+    if ((delivery.attempts || 0) > 1) counts.retried += 1;
+    const leftAt = unsubscribedAt[delivery.customer_id];
+    if (leftAt && (since === null || new Date(leftAt).getTime() >= since)) counts.unsubscribed += 1;
+    if (delivery.status === 'failed' && delivery.last_error) {
+      const key = String(delivery.last_error).trim().slice(0, 160);
+      errors.set(key, (errors.get(key) || 0) + 1);
+    }
+  }
+  const topErrors = [...errors.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([message, count]) => ({ message, count }));
+  return { ...counts, topErrors };
+}
+
+const csvCell = (value) => {
+  const text = value == null ? '' : String(value);
+  return /[",\n;]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+};
+
+export function deliveriesToCsv(deliveries = [], unsubscribedAt = {}) {
+  const header = ['correo', 'nombre', 'estado', 'intentos', 'enviado', 'id_resend', 'error', 'dado_de_baja'];
+  const rows = deliveries.map((d) => [
+    d.email, d.recipient_name, d.status, d.attempts, d.sent_at, d.provider_message_id, d.last_error,
+    unsubscribedAt[d.customer_id] || '',
+  ]);
+  return [header, ...rows].map((row) => row.map(csvCell).join(',')).join('\n');
+}

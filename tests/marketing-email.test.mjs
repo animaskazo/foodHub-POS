@@ -118,3 +118,33 @@ test('separa la audiencia, filtra segmentos y cuenta direcciones distintas', () 
   assert.equal(audienceRecipientCount({ mode: 'selected', customer_ids: ['b', 'd'] }, reachable), 1);
   assert.equal(audienceRecipientCount({ mode: 'selected', customer_ids: [] }, reachable), 0);
 });
+
+test('panel de superadministrador: resumen de campañas, envíos y CSV', async () => {
+  const { summarizeMarketing, summarizeDeliveries, deliveriesToCsv } = await import('../src/utils/marketing.js');
+  const now = new Date('2026-12-17T12:00:00Z');
+  const summary = summarizeMarketing([
+    { status: 'draft', created_at: '2026-12-10T00:00:00Z' },
+    { status: 'sent', sent_count: 90, failed_count: 10, sending_started_at: '2026-12-05T10:00:00Z', sent_at: '2026-12-05T10:05:00Z' },
+    { status: 'partial_failed', sent_count: 40, failed_count: 0, sending_started_at: '2026-11-20T10:00:00Z', sent_at: '2026-11-20T10:02:00Z' },
+  ], [
+    { email: 'a@x.cl' }, { email: 'b@x.cl', email_marketing_unsubscribed_at: '2026-12-06T00:00:00Z' }, { email: '' }, { email: 'malo' },
+  ], now);
+  assert.deepEqual(
+    { ...summary, deliveryRate: Math.round(summary.deliveryRate * 1000) / 1000 },
+    { campaigns: 3, drafts: 1, launched: 2, sent: 130, failed: 10, sentThisMonth: 90, deliveryRate: 0.929,
+      lastSentAt: '2026-12-05T10:05:00Z', customersWithEmail: 2, unsubscribed: 1 },
+  );
+  assert.equal(summarizeMarketing([], []).deliveryRate, null);
+
+  const deliveries = [
+    { customer_id: 'c1', email: 'a@x.cl', status: 'sent', attempts: 1 },
+    { customer_id: 'c2', email: 'b@x.cl', status: 'failed', attempts: 3, last_error: 'Invalid `to` field' },
+    { customer_id: 'c3', email: 'c@x.cl', status: 'failed', attempts: 1, last_error: 'Invalid `to` field' },
+    { customer_id: 'c4', email: 'd@x.cl', status: 'pending', attempts: 0 },
+  ];
+  const stats = summarizeDeliveries(deliveries, { c1: '2026-12-05T11:00:00Z', c4: '2026-01-01T00:00:00Z' }, { sending_started_at: '2026-12-05T10:00:00Z' });
+  assert.deepEqual(stats, { total: 4, sent: 1, failed: 2, pending: 1, retried: 1, unsubscribed: 1, topErrors: [{ message: 'Invalid `to` field', count: 2 }] });
+
+  const csv = deliveriesToCsv([{ email: 'a@x.cl', recipient_name: 'Pérez, Ana', status: 'failed', attempts: 2, last_error: 'dice "no"' }]);
+  assert.equal(csv.split('\n')[1], 'a@x.cl,"Pérez, Ana",failed,2,,,"dice ""no""",');
+});

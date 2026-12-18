@@ -9,6 +9,8 @@ const owner = '00000000-0000-4000-8000-000000000011';
 const cashier = '00000000-0000-4000-8000-000000000012';
 const outsider = '00000000-0000-4000-8000-000000000013';
 const migration = readFile(new URL('../supabase/migrations/20261216120000_marketing_email_campaigns.sql', import.meta.url), 'utf8');
+const superadminMigration = readFile(new URL('../supabase/migrations/20261217140000_superadmin_marketing_read.sql', import.meta.url), 'utf8');
+const superadmin = '00000000-0000-4000-8000-000000000014';
 
 async function setup(t) {
   const db = new PGlite();
@@ -26,15 +28,23 @@ async function setup(t) {
     create table public.organizations (id uuid primary key, name text);
     create table public.staff (id uuid primary key references auth.users, organization_id uuid references public.organizations, role user_role, is_active boolean default true);
     create table public.customers (id uuid primary key default gen_random_uuid(), organization_id uuid references public.organizations, full_name text, email text);
+    create table public.super_admins (user_id uuid primary key);
+    grant select on public.super_admins to authenticated;
+    create function public.is_super_admin() returns boolean language sql stable as $$
+      select exists (select 1 from public.super_admins where user_id = auth.uid())
+    $$;
     grant all on all tables in schema public to service_role;
   `);
   await db.exec(await migration);
+  await db.exec(await superadminMigration);
   await db.exec('grant all on all tables in schema public to service_role');
   await db.query("insert into organizations values ($1, 'Sushi'), ($2, 'Otra')", [orgA, orgB]);
   for (const [id, org, role] of [[owner, orgA, 'owner'], [cashier, orgA, 'cashier'], [outsider, orgB, 'owner']]) {
     await db.query('insert into auth.users values ($1)', [id]);
     await db.query('insert into staff values ($1, $2, $3)', [id, org, role]);
   }
+  await db.query('insert into auth.users values ($1)', [superadmin]);
+  await db.query('insert into super_admins values ($1)', [superadmin]);
   const as = async (role, id = '') => {
     await db.exec('reset role');
     await db.query("select set_config('request.jwt.claim.sub', $1, false)", [id]);
@@ -114,4 +124,27 @@ test('la baja pide confirmación y alcanza todas las fichas con esa dirección',
 
   await as('anon');
   assert.equal((await db.query('select marketing_unsubscribe($1) as r', [recipient.unsubscribe_token])).rows[0].r.status, 'unsubscribed');
+});
+
+test('el superadministrador ve las campañas y envíos de todos los negocios, sin poder cambiarlos', async (t) => {
+  const { db, as } = await setup(t);
+  await as();
+  const { rows: [campaign] } = await db.query("insert into marketing_campaigns (organization_id, name) values ($1, 'Promo') returning id", [orgA]);
+  await db.query("insert into marketing_campaigns (organization_id, name) values ($1, 'Otra')", [orgB]);
+  await db.query("insert into marketing_campaign_recipients (campaign_id, organization_id, email, status) values ($1, $2, 'ana@x.cl', 'sent')", [campaign.id, orgA]);
+
+  await as('authenticated', superadmin);
+  assert.equal((await db.query('select * from marketing_campaigns')).rows.length, 2);
+  assert.equal((await db.query('select * from marketing_campaign_recipients')).rows.length, 1);
+  await db.query("update marketing_campaigns set name = 'hack' where id = $1", [campaign.id]);
+  await db.query('delete from marketing_campaigns where id = $1', [campaign.id]);
+  await assert.rejects(db.query("insert into marketing_campaigns (organization_id) values ($1)", [orgA]), /row-level security/);
+  await assert.rejects(db.query("insert into marketing_campaign_recipients (campaign_id, organization_id, email) values ($1, $2, 'x@x.cl')", [campaign.id, orgA]), /permission denied|row-level security/);
+
+  await as();
+  const { rows: [after] } = await db.query('select name from marketing_campaigns where id = $1', [campaign.id]);
+  assert.equal(after?.name, 'Promo', 'no puede editar ni borrar');
+
+  await as('authenticated', outsider);
+  assert.equal((await db.query('select * from marketing_campaigns')).rows.length, 1, 'un dueño sigue viendo solo lo suyo');
 });

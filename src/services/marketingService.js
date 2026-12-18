@@ -144,3 +144,48 @@ export async function unsubscribeFromMarketing(token, confirm = false) {
   if (error) throw error;
   return data;
 }
+
+// ── Panel de superadministrador (solo lectura) ──
+
+const pageAll = async (buildQuery) => {
+  const rows = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await buildQuery().range(from, from + 999);
+    if (error) throw error;
+    rows.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  return rows;
+};
+
+// Campañas de un negocio con quién las creó y el estado de su base de clientes.
+export async function getOrgMarketingOverview(organizationId) {
+  const { data: campaigns, error } = await supabase.from('marketing_campaigns')
+    .select(`${CAMPAIGN_FIELDS}, created_by`)
+    .eq('organization_id', organizationId)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+
+  const creatorIds = [...new Set((campaigns || []).map((c) => c.created_by).filter(Boolean))];
+  const creators = {};
+  if (creatorIds.length) {
+    const { data: staff } = await supabase.from('staff').select('id, full_name, role').in('id', creatorIds);
+    (staff || []).forEach((member) => { creators[member.id] = member; });
+  }
+
+  const customers = await pageAll(() => supabase.from('customers')
+    .select('id, email, email_marketing_unsubscribed_at')
+    .eq('organization_id', organizationId)
+    .order('id'));
+
+  return { campaigns: campaigns || [], creators, customers };
+}
+
+// Todos los envíos de una campaña, con el detalle técnico de cada uno.
+export async function getCampaignDeliveries(campaignId) {
+  return pageAll(() => supabase.from('marketing_campaign_recipients')
+    .select('id, customer_id, email, recipient_name, status, attempts, provider_message_id, last_error, sent_at, created_at, updated_at')
+    .eq('campaign_id', campaignId)
+    .order('created_at', { ascending: true })
+    .order('id', { ascending: true }));
+}
