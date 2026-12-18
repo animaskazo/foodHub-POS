@@ -1,0 +1,34 @@
+/* Panel de superadministrador: respuesta inmediata al presionar y materiales translúcidos. */
+
+/* Los controles responden al presionar (no al soltar). */
+.sa-pressable { transition: transform 100ms ease-out, background-color 120ms ease-out, color 120ms ease-out; }
+.sa-pressable:active { transform: scale(0.96); }
+
+/* Las filas se oscurecen al instante al presionarlas. */
+.sa-row { transition: background-color 120ms ease-out; }
+.sa-row:active { background-color: rgba(0, 0, 0, 0.05); }
+
+/* Encabezado fijo translúcido: el contenido pasa por debajo. */
+.sa-header {
+  background-color: rgba(245, 245, 247, 0.78);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sa-pressable:active { transform: none; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .sa-header { background-color: #f5f5f7; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* Entrada del detalle: aparece en su lugar, sin desplazarse. */
+.sa-detail-in { animation: sa-fade-in 220ms ease-out both; }
+@keyframes sa-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* La fila de pestañas se desvanece en los bordes en vez de cortarse. */
+.sa-tabs-fade {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 24px), transparent);
+}

@@ -82,7 +82,7 @@ function ReviewsList({ reviews, orgName }) {
   ];
 
   return (
-    <section aria-label="Reseñas" className="overflow-hidden rounded-xl border border-gray-200">
+    <section aria-label="Reseñas" className="overflow-hidden rounded-2xl ring-1 ring-black/[0.06]">
       <div className="flex flex-col gap-3 border-b border-gray-200 p-3 lg:flex-row lg:items-center">
         <Chips options={options} value={filter} onChange={(v) => { setFilter(v); setShown(PAGE); }} label="Filtrar reseñas" />
         <SearchBox id="reviews-search" value={search} onChange={(v) => { setSearch(v); setShown(PAGE); }} placeholder="Cliente, correo, pedido o comentario" />
@@ -151,7 +151,7 @@ function RequestsTable({ requests, customers, orgName }) {
   ];
 
   return (
-    <section aria-label="Solicitudes de reseña" className="overflow-hidden rounded-xl border border-gray-200">
+    <section aria-label="Solicitudes de reseña" className="overflow-hidden rounded-2xl ring-1 ring-black/[0.06]">
       <div className="flex flex-col gap-3 border-b border-gray-200 p-3 lg:flex-row lg:items-center">
         <Chips options={options} value={filter} onChange={(v) => { setFilter(v); setShown(PAGE * 2); }} label="Filtrar solicitudes" />
         <SearchBox id="requests-search" value={search} onChange={(v) => { setSearch(v); setShown(PAGE * 2); }} placeholder="Pedido, cliente o correo" />
@@ -275,7 +275,7 @@ export default function OrgReviewsTab({ organizationId, organizationName }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section aria-labelledby="dist-title" className="rounded-xl border border-gray-200 p-4">
+        <section aria-labelledby="dist-title" className="rounded-2xl ring-1 ring-black/[0.06] p-4">
           <h4 id="dist-title" className="text-sm font-semibold text-gray-900">Distribución de estrellas</h4>
           <ul className="mt-3 space-y-2">
             {[5, 4, 3, 2, 1].map((n) => {
@@ -295,7 +295,7 @@ export default function OrgReviewsTab({ organizationId, organizationName }) {
           </ul>
         </section>
 
-        <section aria-labelledby="funnel-title" className="rounded-xl border border-gray-200 p-4">
+        <section aria-labelledby="funnel-title" className="rounded-2xl ring-1 ring-black/[0.06] p-4">
           <h4 id="funnel-title" className="text-sm font-semibold text-gray-900">Solicitudes de reseña</h4>
           <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
             {['scheduled', 'sent', 'completed', 'skipped', 'failed'].map((status) => (

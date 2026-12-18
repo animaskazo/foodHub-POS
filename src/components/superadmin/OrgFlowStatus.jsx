@@ -45,7 +45,7 @@ export default function OrgFlowStatus({ organizationId }) {
           : 'Sin cliente ni suscripción vinculados en Flow.';
 
   return (
-    <section className="rounded-xl border bg-gray-50 p-4 md:col-span-3" aria-busy={loading}>
+    <section className="rounded-2xl bg-[#f5f5f7] p-4 md:col-span-3 md:p-5" aria-busy={loading}>
       <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700"><CreditCard className="h-5 w-5" /></div>
         <div>

@@ -85,7 +85,7 @@ export default function OrgResumeSubscription({ organizationId }) {
   };
 
   return (
-    <section className="rounded-xl border bg-gray-50 p-4 md:col-span-3" aria-busy={saving}>
+    <section className="rounded-2xl bg-[#f5f5f7] p-4 md:col-span-3 md:p-5" aria-busy={saving}>
       <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gray-200 text-gray-700"><RotateCcw className="h-5 w-5" /></div>
         <div>

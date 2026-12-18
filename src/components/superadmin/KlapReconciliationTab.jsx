@@ -340,7 +340,7 @@ const KlapReconciliationTab = ({ orders, onReconciled }) => {
 
   return (
     <div className="space-y-4 md:space-y-6 animate-in fade-in">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-xl border border-gray-200">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 rounded-2xl bg-[#f5f5f7] p-5 md:p-6">
         <div>
           <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
             <FileText className="h-5 w-5" />
@@ -379,7 +379,7 @@ const KlapReconciliationTab = ({ orders, onReconciled }) => {
 
       {csvData && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white border rounded-xl p-5 shadow-sm">
+          <div className="rounded-2xl bg-[#f5f5f7] p-5">
             <p className="text-sm font-medium text-gray-500 mb-1">Total Bruto Conciliado</p>
             <p className="text-2xl font-black text-gray-900">${totalBruto.toLocaleString('es-CL')}</p>
           </div>
@@ -429,7 +429,7 @@ const KlapReconciliationTab = ({ orders, onReconciled }) => {
         </div>
       )}
 
-      <div className="bg-white border rounded-xl shadow-sm overflow-hidden flex flex-col">
+      <div className="rounded-2xl bg-white ring-1 ring-black/[0.06] overflow-hidden flex flex-col">
         <div className="p-4 border-b bg-gray-50 flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
           <h4 className="font-semibold text-gray-800">Detalle de Transacciones</h4>
           <div className="relative w-full sm:w-auto">

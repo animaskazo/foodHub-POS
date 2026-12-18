@@ -83,7 +83,7 @@ function CampaignDetail({ campaign, creator, brand, unsubscribedAt, onBack }) {
         </div>
       </div>
 
-      <dl className="grid gap-4 rounded-xl border border-gray-200 p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="grid gap-4 rounded-2xl ring-1 ring-black/[0.06] p-4 sm:grid-cols-2 lg:grid-cols-4">
         <Meta label="Asunto">{campaign.subject}</Meta>
         <Meta label="Texto de vista previa">{campaign.preheader}</Meta>
         <Meta label="Destinatarios elegidos">{audienceLabel(campaign.audience)}</Meta>
@@ -130,7 +130,7 @@ function CampaignDetail({ campaign, creator, brand, unsubscribedAt, onBack }) {
           )}
 
           <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
-            <section aria-label="Envíos" className="min-w-0 overflow-hidden rounded-xl border border-gray-200">
+            <section aria-label="Envíos" className="min-w-0 overflow-hidden rounded-2xl ring-1 ring-black/[0.06]">
               <div className="flex flex-col gap-3 border-b border-gray-200 p-3 lg:flex-row lg:items-center">
                 <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar envíos">
                   {filters.map((item) => (
@@ -263,7 +263,7 @@ export default function OrgMarketingTab({ organizationId }) {
       </div>
 
       {data.campaigns.length ? (
-        <div className="overflow-x-auto rounded-xl border border-gray-200">
+        <div className="overflow-x-auto rounded-2xl ring-1 ring-black/[0.06]">
           <table className="w-full min-w-[880px] text-left text-sm">
             <thead className="bg-gray-50 text-xs font-semibold text-gray-500">
               <tr>

@@ -12,7 +12,7 @@ export function StatusBadge({ map, status }) {
 
 export function Stat({ label, value, detail, tone }) {
   return (
-    <div className="rounded-xl border border-gray-200 bg-white px-4 py-3">
+    <div className="rounded-2xl bg-[#f5f5f7] px-4 py-3">
       <p className="text-xs font-medium text-gray-500">{label}</p>
       <p className={cn('mt-1 text-xl font-bold tabular-nums text-gray-900', tone)}>{value}</p>
       {detail && <p className="mt-0.5 text-xs text-gray-500">{detail}</p>}
