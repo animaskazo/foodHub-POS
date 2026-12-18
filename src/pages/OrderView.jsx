@@ -1073,7 +1073,7 @@ const OrderView = () => {
             onViewCart={() => setStep(2)}
             isOpen={isOpen}
             orderingBlocked={storeForceClosed}
-            onTrackOrder={qrTable ? undefined : () => setTrackOpen(true)}
+            onTrackOrder={qrTable || org?.settings?.order_tracking_enabled !== true ? undefined : () => setTrackOpen(true)}
           />
         )}
         {step === 1 && hasAccount && !showAccount && (

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Film, Store, Copy, ExternalLink, Download, Globe } from 'lucide-react';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { updateOrganizationDetails } from '@/services/organizationService';
+import { getOrganizationDetails, updateOrganizationDetails } from '@/services/organizationService';
 import { uploadImage } from '@/services/storageService';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -64,9 +64,19 @@ export default function GeneralSettings() {
   useDocumentTitle('General · Configuración');
   const { loading, orgId, org } = useOrganizationSettings();
   const { draft, setField, setDraft, saved, dirty, load, commit, discard } = useSettingsDraft(EMPTY);
+  // order_tracking_enabled vive en el jsonb settings: se mezcla con lo que haya en el servidor.
+  const persistSwitch = async (patch) => {
+    if ('order_tracking_enabled' in patch) {
+      const current = await getOrganizationDetails(orgId);
+      const settings = current?.settings && typeof current.settings === 'object' ? current.settings : {};
+      await updateOrganizationDetails(orgId, { settings: { ...settings, order_tracking_enabled: patch.order_tracking_enabled } });
+      return;
+    }
+    await updateOrganizationDetails(orgId, patch);
+  };
   const switches = useInstantFields(
-    { accepts_local_payments: true, hide_cancelled_orders: false },
-    (patch) => updateOrganizationDetails(orgId, patch),
+    { accepts_local_payments: true, hide_cancelled_orders: false, order_tracking_enabled: false },
+    persistSwitch,
   );
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(null); // 'logo' | 'cover' | null
@@ -77,6 +87,7 @@ export default function GeneralSettings() {
     switches.reset({
       accepts_local_payments: org.accepts_local_payments !== false,
       hide_cancelled_orders: org.hide_cancelled_orders === true,
+      order_tracking_enabled: org.settings?.order_tracking_enabled === true,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [org, load]);
@@ -246,7 +257,7 @@ export default function GeneralSettings() {
         />
       </SettingsCard>
 
-      <SettingsCard title="Operación" description="Cobros en caja y preferencias del historial. Se guardan al instante.">
+      <SettingsCard title="Operación" description="Cobros en caja, historial y seguimiento de pedidos. Se guardan al instante.">
         <div className="divide-y divide-gray-100">
           <SettingsOptionRow
             className="pb-4"
@@ -255,10 +266,16 @@ export default function GeneralSettings() {
             control={(labelProps) => <Switch {...labelProps} checked={switches.values.accepts_local_payments} onCheckedChange={(checked) => switches.toggle('accepts_local_payments', checked)} />}
           />
           <SettingsOptionRow
-            className="pt-4"
+            className="py-4"
             title="Ocultar pedidos cancelados"
             description="Oculta los pedidos cancelados del registro diario y del historial de ventas."
             control={(labelProps) => <Switch {...labelProps} checked={switches.values.hide_cancelled_orders} onCheckedChange={(checked) => switches.toggle('hide_cancelled_orders', checked)} />}
+          />
+          <SettingsOptionRow
+            className="pt-4"
+            title="Seguimiento del pedido"
+            description="Esta opción habilita en la tienda online un modal para que los clientes puedan ver el estado de su pedido."
+            control={(labelProps) => <Switch {...labelProps} checked={switches.values.order_tracking_enabled} onCheckedChange={(checked) => switches.toggle('order_tracking_enabled', checked)} />}
           />
         </div>
       </SettingsCard>
