@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, CalendarClock, Copy, ExternalLink, MapPin, ChevronRight, ShoppingBag, X } from 'lucide-react';
+import { Check, CalendarClock, Copy, ExternalLink, MapPin, ChevronRight, X } from 'lucide-react';
 import { FullScreenSpinner } from '@/components/ui/Spinner';
 import { getPublicOrderById } from '../../services/publicOrderService';
 
@@ -24,7 +24,7 @@ const STEPS = ['Recibido', 'Preparando', 'Listo'];
 const FINAL_STATUSES = ['delivered', 'cancelled'];
 const REFRESH_MS = 20000;
 
-const OrderConfirmation = ({ order, org, tracking = false }) => {
+const OrderConfirmation = ({ order, org }) => {
   const [visible, setVisible] = useState(false);
   const [dbOrder, setDbOrder] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -146,12 +146,10 @@ const OrderConfirmation = ({ order, org, tracking = false }) => {
             <div className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full ${isCancelled ? 'bg-gray-200' : 'bg-black'}`}>
               {isCancelled
                 ? <X className="h-7 w-7 text-gray-700" strokeWidth={2.6} />
-                : tracking
-                  ? <ShoppingBag className="h-7 w-7 text-white" strokeWidth={2.2} />
-                  : <Check className="h-7 w-7 text-white" strokeWidth={2.6} />}
+                : <Check className="h-7 w-7 text-white" strokeWidth={2.6} />}
             </div>
             <h1 className="mt-4 text-2xl md:text-3xl font-black tracking-tight text-gray-950">
-              {isCancelled ? 'Pedido cancelado' : tracking ? 'Estado de tu pedido' : '¡Pedido recibido!'}
+              {isCancelled ? 'Pedido cancelado' : '¡Pedido recibido!'}
             </h1>
             <p className="mt-1 text-sm text-gray-500">
               {STATUS_TEXT[status] || 'Te avisaremos cuando esté listo.'}
@@ -396,7 +394,7 @@ const OrderConfirmation = ({ order, org, tracking = false }) => {
             }}
             className="flex w-full items-center justify-center gap-2 rounded-full border-2 border-gray-200 bg-white py-4 font-bold text-gray-800 transition-colors hover:bg-gray-50 active:scale-[0.98]"
           >
-            {tracking ? 'Volver al menú' : 'Hacer otro pedido'}
+            Hacer otro pedido
             <ChevronRight className="h-5 w-5" />
           </button>
         </div>

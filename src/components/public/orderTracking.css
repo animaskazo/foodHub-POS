@@ -1,0 +1,39 @@
+/* "Seguir mi pedido": transiciones de contenido dentro de la hoja. */
+
+/* Al cambiar de vista (búsqueda → estado) o de estado, el contenido nuevo llega desde abajo, como la hoja. */
+@keyframes track-content-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.track-content-in { animation: track-content-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+/* Tramo en curso de la barra de progreso: un brillo que avanza en la dirección del progreso. */
+@keyframes track-progress-sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+.track-progress-active { position: relative; overflow: hidden; }
+.track-progress-active::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+  animation: track-progress-sweep 1.5s ease-in-out infinite;
+}
+
+@keyframes track-live-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.track-live-dot { animation: track-live-pulse 1.8s ease-in-out infinite; }
+
+/* Las filas responden al presionar, no al soltar. */
+.track-pressable { transition: transform 100ms ease-out, background-color 100ms ease-out; }
+.track-pressable:active { transform: scale(0.97); }
+
+@media (prefers-reduced-motion: reduce) {
+  .track-content-in { animation: none; }
+  .track-progress-active::after { display: none; }
+  .track-live-dot { animation: none; }
+  .track-pressable:active { transform: none; }
+}

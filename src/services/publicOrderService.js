@@ -556,6 +556,7 @@ export const getPublicOrderById = async (orderId) => {
       discount_amount,
       notes,
       status,
+      created_at,
       scheduled_at,
       delivery_type,
       delivery_address,

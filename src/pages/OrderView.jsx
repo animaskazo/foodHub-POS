@@ -68,9 +68,8 @@ const OrderView = () => {
     }
     return null;
   });
-  // "Seguir mi pedido": modal de búsqueda y pedido encontrado (se muestra en la vista de confirmación).
+  // "Seguir mi pedido": hoja de búsqueda y estado del pedido.
   const [trackOpen, setTrackOpen] = useState(false);
-  const [trackingOrder, setTrackingOrder] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Marquee del banner de cierre (mobile, solo si el texto no cabe)
   const bannerViewportRef = useRef(null);
@@ -1131,7 +1130,6 @@ const OrderView = () => {
           <OrderConfirmation
             order={submittedOrder}
             org={org}
-            tracking={trackingOrder}
           />
         )}
         {step === 5 && (
@@ -1168,18 +1166,7 @@ const OrderView = () => {
           onBack={() => setEditingCartItem(null)}
         />
       )}
-      <TrackOrderModal
-        isOpen={trackOpen}
-        onClose={() => setTrackOpen(false)}
-        organizationId={org?.id}
-        onFound={(found) => {
-          setTrackOpen(false);
-          setSubmittedOrder(found);
-          setTrackingOrder(true);
-          setStep(4);
-          window.scrollTo({ top: 0 });
-        }}
-      />
+      <TrackOrderModal isOpen={trackOpen} onClose={() => setTrackOpen(false)} org={org} />
       </div>
     </div>
   );
