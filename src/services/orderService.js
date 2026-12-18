@@ -375,6 +375,29 @@ export const getKitchenOrders = async () => {
   }
 };
 
+// Un pedido de la tienda online se guarda en varios pasos: primero la fila de
+// orders y después, uno por uno, sus productos; el pago se inserta al final.
+// Un pedido sin pagos puede estar todavía a medio guardar.
+export const isOrderStillSaving = (order, now = Date.now()) =>
+  !(order?.payments?.length > 0) && now - new Date(order?.created_at || 0).getTime() < 15000;
+
+// Lee de nuevo un pedido completo (productos, variantes, ingredientes y pagos)
+// justo antes de imprimirlo, para no usar una copia tomada a medio guardar.
+export const getOrderWithItems = async (orderId) => {
+  const { data, error } = await supabase
+    .from('orders')
+    .select(`
+      *, discount_amount,
+      payments(*),
+      restaurant_tables(name, table_zones(name)),
+      order_items(*, order_item_variants(variant_option_name), order_item_ingredients(ingredient_name))
+    `)
+    .eq('id', orderId)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+};
+
 // Activa pedidos programados cuya hora ya llegó (scheduled/pending -> confirmed).
 // Un pedido con venta Klap pendiente de pago no se activa: debe seguir fuera
 // de cocina hasta que el webhook de Klap lo marque como pagado.

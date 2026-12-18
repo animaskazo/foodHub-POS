@@ -1,10 +1,11 @@
 import { useEffect, useState, useCallback } from 'react';
-import { getKitchenOrders } from '../services/orderService';
+import { getKitchenOrders, isOrderStillSaving } from '../services/orderService';
 import { supabase } from '../lib/supabase';
 
 // Shared module-level state & subscribers
-let prevOrders = [];
 let isInitialized = false;
+// Pedidos ya anunciados (o presentes al iniciar), para no repetir el aviso.
+let announcedIds = new Set();
 let globalPendingCount = 0;
 let globalNewOrderFlag = false;
 let globalLatestNewOrder = null;
@@ -20,12 +21,18 @@ export const fetchOrders = async () => {
   try {
     const data = await getKitchenOrders();
 
+    const currentIds = new Set(data.map((o) => o.id));
     if (isInitialized) {
-      const prevIds = new Set(prevOrders.map((o) => o.id));
-      // Detect newly arrived orders in pending/confirmed/scheduled status
+      // Pedidos nuevos en pending/confirmed/scheduled. Uno que todavía se está
+      // guardando (sin pago y recién creado) se anuncia en la próxima lectura,
+      // cuando ya tiene todos sus productos: así la alerta y la impresión
+      // automática no salen con solo el primer producto.
       const added = data.filter(
-        (o) => !prevIds.has(o.id) && (o.status === 'confirmed' || o.status === 'pending' || o.status === 'scheduled')
+        (o) => !announcedIds.has(o.id)
+          && (o.status === 'confirmed' || o.status === 'pending' || o.status === 'scheduled')
+          && !isOrderStillSaving(o)
       );
+      added.forEach((o) => announcedIds.add(o.id));
       if (added.length > 0) {
         globalNewOrderFlag = true;
         globalLatestNewOrder = added[added.length - 1];
@@ -34,11 +41,13 @@ export const fetchOrders = async () => {
           notifySubscribers();
         }, 3000);
       }
+      // Olvidar los que salieron de la lista (mismo comportamiento que antes si vuelven).
+      announcedIds = new Set([...announcedIds].filter((id) => currentIds.has(id)));
     } else {
+      announcedIds = currentIds;
       isInitialized = true;
     }
 
-    prevOrders = data;
     globalPendingCount = data.filter((o) => o.status === 'confirmed' || o.status === 'pending').length;
     notifySubscribers();
   } catch (e) {
@@ -58,6 +67,8 @@ const startRealtime = () => {
           fetchOrders();
         }
       )
+      // El pago se guarda al final del pedido: al llegar, el pedido ya está completo.
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'payments' }, () => fetchOrders())
       .subscribe();
   }
 };
@@ -85,7 +96,7 @@ const stopGlobalTimer = () => {
     }
     stopRealtime();
     isInitialized = false;
-    prevOrders = [];
+    announcedIds = new Set();
   }
 };
 

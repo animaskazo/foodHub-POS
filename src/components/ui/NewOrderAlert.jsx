@@ -21,6 +21,19 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import PrintableReceipt from '../pos/PrintableReceipt';
 import { printReceipt, printReceiptAsPDF } from '../../services/printerService';
+import { getOrderWithItems } from '../../services/orderService';
+
+// Antes de imprimir se vuelve a leer el pedido: la copia del aviso puede ser
+// de antes de que terminaran de guardarse todos sus productos.
+const freshOrder = async (order) => {
+  if (!order?.id) return order;
+  try {
+    return (await getOrderWithItems(order.id)) || order;
+  } catch (e) {
+    console.error('No se pudo releer el pedido antes de imprimir', e);
+    return order;
+  }
+};
 import { 
   playOrderSound, 
   startTitleFlash, 
@@ -114,16 +127,17 @@ const NewOrderAlert = () => {
       
 const timer = setTimeout(async () => {
          const pythonPrinter = localStorage.getItem('python_default_printer');
+         const order = await freshOrder(autoPrintOrder);
           if (pythonPrinter) {
             try {
-              await printReceipt(autoPrintOrder, organization, pythonPrinter);
+              await printReceipt(order, organization, pythonPrinter);
             } catch (e) {
               console.error('Python Print failed', e);
               import('sonner').then(({ toast }) => toast.error('Error imprimiendo'));
             }
           } else {
             import('sonner').then(({ toast }) => toast.info('Generando PDF...'));
-            await printReceiptAsPDF(autoPrintOrder, organization).catch(() => {});
+            await printReceiptAsPDF(order, organization).catch(() => {});
           }
          setAutoPrintOrder(null);
        }, 1000);
@@ -134,7 +148,7 @@ const timer = setTimeout(async () => {
 
   const handleManualPrint = async () => {
     setIsPrinting(true);
-    let orderToPrint = latestNewOrder;
+    const orderToPrint = await freshOrder(latestNewOrder);
 
     const pythonPrinter = localStorage.getItem('python_default_printer');
     if (pythonPrinter && orderToPrint) {

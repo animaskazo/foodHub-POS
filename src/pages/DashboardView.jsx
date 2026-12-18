@@ -406,7 +406,7 @@ const DashboardView = () => {
 
     // Pagos: payments no tiene organization_id, así que se filtra por los
     // pedidos que ya están en pantalla (RLS limita lo que llega a esta org).
-    const handlePaymentChange = (payload) => {
+    const handlePaymentChange = async (payload) => {
       const row = payload.eventType === 'DELETE' ? payload.old : payload.new;
       if (!row?.order_id || !ordersRef.current.some(o => o.id === row.order_id)) return;
       setOrders(prev => prev.map(o => {
@@ -414,6 +414,13 @@ const DashboardView = () => {
         const others = (o.payments || []).filter(p => p.id !== row.id);
         return { ...o, payments: payload.eventType === 'DELETE' ? others : [...others, row] };
       }));
+      // El primer pago de un pedido nuevo llega cuando ya se guardaron todos sus
+      // productos; la copia tomada al crearse puede tener solo el primero.
+      const existing = ordersRef.current.find(o => o.id === row.order_id);
+      if (payload.eventType === 'INSERT' && !(existing?.payments?.length > 0)) {
+        const { data } = await supabase.from('orders').select(ORDER_SELECT).eq('id', row.order_id).maybeSingle();
+        if (data) setOrders(prev => prev.map(o => (o.id === data.id ? data : o)));
+      }
     };
 
     let wasDisconnected = false;
