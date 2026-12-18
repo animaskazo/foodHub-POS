@@ -73,3 +73,44 @@ export async function sendReviewTestEmail() {
   if (data?.error) throw new Error(data.error);
   return data;
 }
+
+// ── Panel de superadministrador (solo lectura) ──
+
+const pageAll = async (buildQuery) => {
+  const rows = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await buildQuery().range(from, from + 999);
+    if (error) throw error;
+    rows.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  return rows;
+};
+
+// Reseñas, solicitudes de reseña (con su pedido y el correo del cliente) y configuración de un negocio.
+export async function getOrgReviewsOverview(organizationId) {
+  const [{ data: settings, error: settingsError }, reviews, requests, customers] = await Promise.all([
+    supabase.from('organizations').select('review_request_enabled, review_request_delay_minutes').eq('id', organizationId).maybeSingle(),
+    pageAll(() => supabase.from('order_reviews')
+      .select('id, order_id, rating, comment, order_number, customer_id, customer_name, customer_email, customer_phone, order_snapshot, items, submitted_at')
+      .eq('organization_id', organizationId)
+      .order('submitted_at', { ascending: false })
+      .order('id')),
+    pageAll(() => supabase.from('order_review_requests')
+      .select('id, order_id, status, scheduled_for, attempts, sent_at, completed_at, skip_reason, last_error, created_at, orders(order_number, customer_name, customer_id, status, total, order_type)')
+      .eq('organization_id', organizationId)
+      .order('created_at', { ascending: false })
+      .order('id')),
+    pageAll(() => supabase.from('customers').select('id, full_name, email').eq('organization_id', organizationId).order('id')),
+  ]);
+  if (settingsError) throw settingsError;
+  return {
+    settings: {
+      enabled: settings?.review_request_enabled !== false,
+      delayMinutes: settings?.review_request_delay_minutes ?? 60,
+    },
+    reviews,
+    requests,
+    customers: Object.fromEntries(customers.map((c) => [c.id, c])),
+  };
+}

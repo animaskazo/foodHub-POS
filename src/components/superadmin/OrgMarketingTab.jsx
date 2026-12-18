@@ -1,24 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Check, Copy, Download, Mail, RefreshCw, Search } from 'lucide-react';
-import { toast } from 'sonner';
+import { AlertTriangle, ArrowLeft, Download, Mail, RefreshCw, Search } from 'lucide-react';
 import { SectionLoader } from '@/components/ui/Spinner';
 import { cn } from '@/lib/utils';
+import { CopyButton, Meta, Stat, StatusBadge } from './AdminParts';
+import { dateTime, downloadCsv, duration, number, percent, slugifyFilename } from '@/utils/adminFormat';
 import EmailPreview from '@/components/marketing/EmailPreview';
 import { getCampaignDeliveries, getEmailBrand, getOrgMarketingOverview, isMarketingNotEnabled } from '@/services/marketingService';
 import { CAMPAIGN_STATUS, deliveriesToCsv, summarizeDeliveries, summarizeMarketing } from '@/utils/marketing';
 
-const number = (value) => (Number(value) || 0).toLocaleString('es-CL');
-const percent = (value) => (value == null ? '—' : `${(value * 100).toLocaleString('es-CL', { maximumFractionDigits: 1 })}%`);
-const dateTime = (iso) => (iso
-  ? new Date(iso).toLocaleString('es-CL', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-  : '—');
-const duration = (from, to) => {
-  if (!from || !to) return null;
-  const seconds = Math.max(0, Math.round((new Date(to) - new Date(from)) / 1000));
-  if (seconds < 60) return `${seconds} s`;
-  const minutes = Math.round(seconds / 60);
-  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
-};
 const ROLE_LABEL = { owner: 'Dueño', admin: 'Administrador', manager: 'Encargado', cashier: 'Cajero', kitchen: 'Cocina' };
 
 const DELIVERY_STATUS = {
@@ -27,44 +16,6 @@ const DELIVERY_STATUS = {
   processing: { label: 'Enviando', className: 'bg-blue-50 text-blue-700' },
   pending: { label: 'Pendiente', className: 'bg-gray-100 text-gray-700' },
 };
-
-function StatusBadge({ map, status }) {
-  const meta = map[status] || { label: status, className: 'bg-gray-100 text-gray-700' };
-  return <span className={cn('inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold', meta.className)}>{meta.label}</span>;
-}
-
-function Stat({ label, value, detail, tone }) {
-  return (
-    <div className="rounded-xl border border-gray-200 bg-white px-4 py-3">
-      <p className="text-xs font-medium text-gray-500">{label}</p>
-      <p className={cn('mt-1 text-xl font-bold tabular-nums text-gray-900', tone)}>{value}</p>
-      {detail && <p className="mt-0.5 text-xs text-gray-500">{detail}</p>}
-    </div>
-  );
-}
-
-function Meta({ label, children }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-xs font-medium text-gray-500">{label}</dt>
-      <dd className="mt-0.5 break-words text-sm text-gray-900">{children || '—'}</dd>
-    </div>
-  );
-}
-
-function CopyButton({ value, label }) {
-  const [copied, setCopied] = useState(false);
-  if (!value) return null;
-  return (
-    <button type="button" title={label} aria-label={label}
-      onClick={async () => {
-        try { await navigator.clipboard.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { toast.error('No se pudo copiar'); }
-      }}
-      className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-900">
-      {copied ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
-    </button>
-  );
-}
 
 const audienceLabel = (audience) => (audience?.mode === 'selected'
   ? `Clientes elegidos (${number(audience.customer_ids?.length)})`
@@ -101,16 +52,6 @@ function CampaignDetail({ campaign, creator, brand, unsubscribedAt, onBack }) {
     });
   }, [deliveries, filter, search, unsubscribedAt]);
 
-  const downloadCsv = () => {
-    const blob = new Blob([`﻿${deliveriesToCsv(deliveries || [], unsubscribedAt)}`], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `envios-${campaign.name.replace(/[^\w-]+/g, '-').toLowerCase()}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
   const filters = [
     { value: 'all', label: `Todos (${number(stats.total)})` },
     { value: 'sent', label: `Enviados (${number(stats.sent)})` },
@@ -135,7 +76,7 @@ function CampaignDetail({ campaign, creator, brand, unsubscribedAt, onBack }) {
           <button type="button" onClick={load} className="inline-flex h-9 items-center gap-2 border border-gray-200 px-3.5 text-sm font-semibold text-gray-900 hover:bg-gray-50">
             <RefreshCw className="size-4" aria-hidden="true" /> Actualizar
           </button>
-          <button type="button" onClick={downloadCsv} disabled={!deliveries?.length}
+          <button type="button" onClick={() => downloadCsv(`envios-${slugifyFilename(campaign.name)}.csv`, deliveriesToCsv(deliveries || [], unsubscribedAt))} disabled={!deliveries?.length}
             className="inline-flex h-9 items-center gap-2 border border-gray-200 px-3.5 text-sm font-semibold text-gray-900 hover:bg-gray-50 disabled:opacity-40">
             <Download className="size-4" aria-hidden="true" /> Descargar CSV
           </button>

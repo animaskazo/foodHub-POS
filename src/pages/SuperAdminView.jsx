@@ -18,6 +18,7 @@ import KlapReconciliationTab from '../components/superadmin/KlapReconciliationTa
 import OrgBrandingTab from '../components/superadmin/OrgBrandingTab';
 import OrgHoursTab from '../components/superadmin/OrgHoursTab';
 import OrgMarketingTab from '../components/superadmin/OrgMarketingTab';
+import OrgReviewsTab from '../components/superadmin/OrgReviewsTab';
 import OrgFreeAccess from '../components/superadmin/OrgFreeAccess';
 import OrgResumeSubscription from '../components/superadmin/OrgResumeSubscription';
 import OrgFlowStatus from '../components/superadmin/OrgFlowStatus';
@@ -868,6 +869,7 @@ const SuperAdminView = () => {
                 <option value="klap">Conciliación Klap</option>
                 <option value="reports">Reportes{orgFeedbacks.length > 0 ? ` (${orgFeedbacks.length})` : ''}</option>
                 <option value="marketing">Email marketing</option>
+                <option value="reviews">Reseñas</option>
                 <option value="integrations">Integraciones</option>
               </select>
             </div>
@@ -973,6 +975,15 @@ const SuperAdminView = () => {
                 }`}
               >
                 Email marketing
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => setDetailTab('reviews')}
+                className={`shrink-0 h-auto rounded-full px-3.5 py-2 text-[13px] font-medium transition-colors flex items-center gap-2 ${
+                  detailTab === 'reviews' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'
+                }`}
+              >
+                Reseñas
               </Button>
               <Button
                 variant="ghost"
@@ -1361,6 +1372,11 @@ const SuperAdminView = () => {
               {/* Email marketing (solo lectura) */}
               {detailTab === 'marketing' && (
                 <OrgMarketingTab organizationId={selectedOrganization.id} />
+              )}
+
+              {/* Reseñas (solo lectura) */}
+              {detailTab === 'reviews' && (
+                <OrgReviewsTab organizationId={selectedOrganization.id} organizationName={selectedOrganization.name} />
               )}
 
               {/* Klap Reconciliation Tab */}
