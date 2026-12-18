@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, CalendarClock, Copy, ExternalLink, MapPin, ChevronRight, PackageSearch, X } from 'lucide-react';
+import { Check, CalendarClock, Copy, ExternalLink, MapPin, ChevronRight, ShoppingBag, X } from 'lucide-react';
 import { FullScreenSpinner } from '@/components/ui/Spinner';
 import { getPublicOrderById } from '../../services/publicOrderService';
 
@@ -147,7 +147,7 @@ const OrderConfirmation = ({ order, org, tracking = false }) => {
               {isCancelled
                 ? <X className="h-7 w-7 text-gray-700" strokeWidth={2.6} />
                 : tracking
-                  ? <PackageSearch className="h-7 w-7 text-white" strokeWidth={2.2} />
+                  ? <ShoppingBag className="h-7 w-7 text-white" strokeWidth={2.2} />
                   : <Check className="h-7 w-7 text-white" strokeWidth={2.6} />}
             </div>
             <h1 className="mt-4 text-2xl md:text-3xl font-black tracking-tight text-gray-950">

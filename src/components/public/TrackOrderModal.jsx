@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, PackageSearch } from 'lucide-react';
+import { Loader2, ShoppingBag } from 'lucide-react';
 import Modal from '../ui/Modal';
 import { findPublicOrder } from '../../services/publicOrderService';
 
@@ -46,7 +46,7 @@ export default function TrackOrderModal({ isOpen, onClose, organizationId, onFou
     <Modal isOpen={isOpen} onClose={onClose} maxWidth="max-w-md"
       title={(
         <span className="flex items-center gap-2.5">
-          <PackageSearch className="size-5 text-black" aria-hidden="true" />
+          <ShoppingBag className="size-5 text-black" aria-hidden="true" />
           <span className="text-lg font-bold text-gray-900">Seguir mi pedido</span>
         </span>
       )}>
