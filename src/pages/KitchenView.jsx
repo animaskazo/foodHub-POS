@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { openSupportCenter } from '../components/support/openSupport';
 import { 
   Clock, 
   ChefHat, 
@@ -9,6 +10,7 @@ import {
   Play, 
   RefreshCw, 
   Volume2, 
+  LifeBuoy,
   VolumeX, 
   Store, 
   ShoppingBag, 
@@ -550,6 +552,15 @@ const KitchenView = () => {
           >
             <Volume2 className="h-5 w-5" />
             <span className="hidden sm:inline">{audioReady ? 'Probar' : 'Activar sonido'}</span>
+          </button>
+
+          <button
+            onClick={() => openSupportCenter()}
+            className="flex items-center justify-center w-10 h-10 shrink-0 rounded-full border bg-[#222] text-zinc-300 border-[#333] transition-colors hover:bg-[#2b2b2b] hover:text-white"
+            title="Ayuda y soporte"
+            aria-label="Ayuda y soporte"
+          >
+            <LifeBuoy className="h-5 w-5" aria-hidden="true" />
           </button>
 
           <button

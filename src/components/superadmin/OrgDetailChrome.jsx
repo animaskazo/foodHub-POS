@@ -58,7 +58,7 @@ export function OrgDetailTabs({ value, onChange, counts }) {
     { id: 'products', label: 'Catálogo', count: counts.products },
     { id: 'categories', label: 'Categorías', icon: Tags, count: counts.categories },
     { id: 'klap', label: 'Conciliación Klap', icon: DollarSign },
-    { id: 'reports', label: 'Reportes', count: counts.reports || null, alert: true },
+    { id: 'reports', label: 'Tickets', count: counts.reports || null, alert: true },
     { id: 'marketing', label: 'Email marketing' },
     { id: 'reviews', label: 'Reseñas' },
     { id: 'integrations', label: 'Integraciones' },

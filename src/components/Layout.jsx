@@ -502,7 +502,7 @@ className={({ isActive }) =>
           <Outlet />
         </div>
       </main>
-      {(isSuperAdmin || role === 'owner') && <FeedbackBubble />}
+      <FeedbackBubble />
 
       <ConfirmModal
         isOpen={confirmAction === 'pin'}

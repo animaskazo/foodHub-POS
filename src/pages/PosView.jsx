@@ -16,7 +16,8 @@ import ConfirmModal from '../components/ui/ConfirmModal';
 import { NAV_ITEMS, getNavItems } from '../components/pos/BottomNav';
 import PrepTimeSelector from '../components/ui/PrepTimeSelector';
 import TableSelectionListModal from '../components/pos/TableSelectionListModal';
-import { X, LogOut, Menu, Home, ChefHat, Clock, KeyRound, Store, Lock } from 'lucide-react';
+import { X, LogOut, Menu, Home, ChefHat, Clock, KeyRound, Store, Lock, LifeBuoy } from 'lucide-react';
+import { openSupportCenter } from '../components/support/openSupport';
 import ShiftModal from '../components/shifts/ShiftModal';
 import { Button } from '../components/ui/button';
 import NewOrderAlert from '../components/ui/NewOrderAlert';
@@ -1061,6 +1062,14 @@ const PosView = () => {
                     </span>
                   </Button>
                 )}
+                <Button
+                  variant="ghost"
+                  onClick={() => { setIsMobileMenuOpen(false); openSupportCenter(); }}
+                  className="w-full justify-start gap-4 px-8 h-14 text-base text-gray-900 hover:bg-gray-50"
+                >
+                  <LifeBuoy className="size-6" />
+                  Ayuda y soporte
+                </Button>
                 <Button
                   variant="ghost"
                   onClick={() => { setIsMobileMenuOpen(false); requestChangePin(); }}

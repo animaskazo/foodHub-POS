@@ -42,6 +42,7 @@ import { AuthProvider, useAuth } from './components/AuthContext';
 import UpdatePasswordView from './pages/UpdatePasswordView';
 import ForgotPasswordView from './pages/ForgotPasswordView';
 import ProtectedRoute from './components/ProtectedRoute';
+import SupportCenter from './components/support/SupportCenter';
 import SeoNoIndex from './components/SeoNoIndex';
 import { Toaster } from './components/ui/Toaster';
 import { getTenantSlug } from './utils/tenant';
@@ -189,6 +190,7 @@ function AdminRoutes() {
         <Route path="/categories/:id" element={<CreateCategoryView />} />
         <Route path="/products/:id" element={<CreateProductView />} />
         </Routes>
+        <SupportCenter />
         <Toaster position="bottom-right" richColors expand={false} offset="80px" />
     </>
   );

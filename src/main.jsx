@@ -4,6 +4,9 @@ import App from './App.jsx';
 import './index.css';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { HelmetProvider } from 'react-helmet-async';
+import { installClientErrorCapture } from './utils/clientErrors';
+
+installClientErrorCapture();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

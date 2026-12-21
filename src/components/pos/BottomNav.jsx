@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ShoppingCart, ArrowLeftRight, Home, ChefHat, LogOut, LayoutGrid, KeyRound, Menu, Store } from 'lucide-react';
+import { ShoppingCart, ArrowLeftRight, Home, ChefHat, LogOut, LayoutGrid, KeyRound, Menu, Store, LifeBuoy } from 'lucide-react';
+import { openSupportCenter } from '../support/openSupport';
 import { useNavigate } from 'react-router-dom';
 import { useKitchenOrders } from '../../hooks/useKitchenOrders';
 import { Button } from '@/components/ui/button';
@@ -193,6 +194,13 @@ const BottomNav = ({ active = 'pago', onChange, role, dineInEnabled = false, isA
               {menuNavItems.length > 0 && (
                 <div className="my-1 border-t border-gray-100" aria-hidden="true" />
               )}
+
+              <MenuItem
+                icon={LifeBuoy}
+                onClick={() => { setMenuOpen(false); openSupportCenter(); }}
+              >
+                Ayuda y soporte
+              </MenuItem>
 
               {isAdmin ? (
                 <MenuItem

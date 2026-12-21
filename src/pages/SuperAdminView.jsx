@@ -1,10 +1,10 @@
 import { SettingsOptionRow } from '@/components/ui/SettingsOptionRow';
 import { SectionLoader } from '@/components/ui/Spinner';
 import { IconButton } from '@/components/ui/IconButton';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import { User, Calendar, Shield, Loader2, Building2, MessageSquare, ExternalLink, ChevronRight, PackageOpen, Package, X, Eye, MapPin, CreditCard, ShoppingBag, MessageCircle, RefreshCw, ToggleLeft, ToggleRight, Sparkles, Globe, Store, Plus, Pencil, Tags, Copy, Trash2, KeyRound } from 'lucide-react';
+import { User, Shield, Loader2, Building2, ChevronRight, PackageOpen, Package, X, Eye, MapPin, CreditCard, ShoppingBag, MessageCircle, RefreshCw, ToggleLeft, ToggleRight, Sparkles, Globe, Store, Plus, Pencil, Tags, Copy, Trash2, KeyRound } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { getStoreUrl } from '../utils/tenant';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,9 @@ import OrgBrandingTab from '../components/superadmin/OrgBrandingTab';
 import OrgHoursTab from '../components/superadmin/OrgHoursTab';
 import OrgMarketingTab from '../components/superadmin/OrgMarketingTab';
 import OrgReviewsTab from '../components/superadmin/OrgReviewsTab';
+import OrgTicketsTab from '../components/superadmin/OrgTicketsTab';
+import { listOrgTickets } from '../services/supportService';
+import { summarizeTickets } from '../utils/support';
 import OrganizationsOverview from '../components/superadmin/OrganizationsOverview';
 import { TabIntro, EmptyState, Pill, DataTable, MobileList, MobileRow, Thumb } from '../components/superadmin/AdminList';
 import { rowClass, cell, clp, shortDate } from '../components/superadmin/adminListStyles';
@@ -57,7 +60,8 @@ const SuperAdminView = () => {
   
   const [users, setUsers] = useState([]);
   const [organizations, setOrganizations] = useState([]);
-  const [feedbacks, setFeedbacks] = useState([]);
+  // Resumen de tickets del negocio abierto (contador de la pestaña Tickets).
+  const [orgTicketSummary, setOrgTicketSummary] = useState({ total: 0, open: 0, awaitingSupport: 0 });
   const [products, setProducts] = useState([]);
   const [orgCategories, setOrgCategories] = useState([]);
   const [loadingCategories, setLoadingCategories] = useState(false);
@@ -361,7 +365,6 @@ const SuperAdminView = () => {
         fetchSupremos(),
         fetchOrganizations(),
         fetchGlobalMetrics(),
-        fetchFeedbacks(),
         fetchProducts()
       ]);
     } catch (err) {
@@ -537,36 +540,6 @@ const SuperAdminView = () => {
     setOrganizations(formattedOrgs);
   };
 
-  const fetchFeedbacks = async () => {
-    const { data, error: fetchError } = await supabase
-      .from('app_feedback')
-      .select(`
-        id,
-        description,
-        image_url,
-        created_at,
-        organization_id,
-        organizations(name)
-      `)
-      .order('created_at', { ascending: false });
-
-    if (fetchError) {
-      console.warn('Feedback table error:', fetchError);
-      setFeedbacks([]);
-      return;
-    }
-
-    const formattedFeedbacks = data.map(fb => ({
-      id: fb.id,
-      description: fb.description,
-      imageUrl: fb.image_url,
-      organizationId: fb.organization_id,
-      organizationName: fb.organizations?.name || 'Desconocido',
-      createdAt: fb.created_at
-    }));
-    setFeedbacks(formattedFeedbacks);
-  };
-
   const fetchProducts = async () => {
     const { data, error } = await supabase
       .from('products')
@@ -579,7 +552,15 @@ const SuperAdminView = () => {
 
   // Derived state for the selected organization
   const orgUsers = users.filter(u => u.organizationId === selectedOrganization?.id);
-  const orgFeedbacks = feedbacks.filter(f => f.organizationId === selectedOrganization?.id);
+  const handleTicketsChange = useCallback((list) => setOrgTicketSummary(summarizeTickets(list)), []);
+  useEffect(() => {
+    if (!selectedOrganization?.id) return undefined;
+    let cancelled = false;
+    listOrgTickets(selectedOrganization.id)
+      .then((list) => { if (!cancelled) setOrgTicketSummary(summarizeTickets(list)); })
+      .catch((err) => console.error('Error fetching tickets:', err));
+    return () => { cancelled = true; };
+  }, [selectedOrganization?.id]);
   const orgProducts = products.filter(p => p.organization_id === selectedOrganization?.id);
 
   const toggleOrgCategory = async (cat, checked) => {
@@ -670,7 +651,7 @@ const SuperAdminView = () => {
             <OrgDetailTabs
               value={detailTab}
               onChange={setDetailTab}
-              counts={{ orders: orgOrders.length, users: orgUsers.length, products: orgProducts.length, categories: orgCategories.length, reports: orgFeedbacks.length }}
+              counts={{ orders: orgOrders.length, users: orgUsers.length, products: orgProducts.length, categories: orgCategories.length, reports: orgTicketSummary.awaitingSupport }}
             />
 
             {/* Detail Tab Contents */}
@@ -953,38 +934,9 @@ const SuperAdminView = () => {
                 </div>
               )}
 
-              {/* Reports */}
+              {/* Tickets de soporte */}
               {detailTab === 'reports' && (
-                <div>
-                  {orgFeedbacks.length === 0 ? (
-                    <EmptyState icon={MessageSquare}>Este negocio no tiene reportes de problemas.</EmptyState>
-                  ) : (
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                      {orgFeedbacks.map((fb) => (
-                        <article key={fb.id} className="flex flex-col overflow-hidden rounded-2xl bg-[#f5f5f7]">
-                          {fb.imageUrl ? (
-                            <a href={fb.imageUrl} target="_blank" rel="noreferrer" aria-label="Abrir la captura en otra pestaña"
-                              className="group relative block aspect-[16/10] bg-gray-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-black">
-                              <img src={fb.imageUrl} alt="Captura del reporte" className="size-full object-cover" />
-                              <span className="absolute right-2 top-2 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-[12px] font-semibold text-gray-950 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-                                <ExternalLink className="size-3.5" aria-hidden="true" /> Abrir
-                              </span>
-                            </a>
-                          ) : (
-                            <p className="px-4 pt-4 text-[12px] font-medium text-gray-400">Sin captura</p>
-                          )}
-                          <div className="flex flex-1 flex-col p-4">
-                            <span className="flex items-center gap-1.5 text-[12px] text-gray-500">
-                              <Calendar className="size-3.5" aria-hidden="true" />
-                              {shortDate(fb.createdAt)}
-                            </span>
-                            <p className="mt-2 text-[14px] leading-5 text-gray-800">{fb.description}</p>
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <OrgTicketsTab key={selectedOrganization.id} organizationId={selectedOrganization.id} onChange={handleTicketsChange} />
               )}
 
               {/* Integrations */}

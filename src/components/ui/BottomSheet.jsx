@@ -147,7 +147,7 @@ export default function BottomSheet({ isOpen, onClose, labelledBy, children }) {
   if (!mounted) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-6">
+    <div data-capture-ignore className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-6">
       <div
         ref={scrimRef}
         className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
