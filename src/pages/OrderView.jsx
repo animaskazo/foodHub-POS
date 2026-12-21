@@ -19,6 +19,7 @@ import { supabase } from '../lib/supabase';
 import { getTenantSlug } from '../utils/tenant';
 import { EcommerceSkeleton } from '../components/ui/Skeleton';
 import { getCartTotal } from '../utils/cartTotals';
+import { isAllowedScheduledDate } from '../utils/scheduling';
 
 const OrderView = () => {
   const { slug: pathSlug } = useParams();
@@ -684,6 +685,11 @@ const OrderView = () => {
     const scheduledAt = !qrTable && customerForm.scheduleType === 'scheduled' && customerForm.scheduledAt ? customerForm.scheduledAt : null;
     if (scheduledAt && org?.scheduling_enabled !== true) {
       alert('La programación de pedidos no está disponible en este momento.');
+      setIsSubmitting(false);
+      return;
+    }
+    if (scheduledAt && !isAllowedScheduledDate(scheduledAt, { fromNextOpenDay: org?.settings?.schedule_from_next_open_day === true })) {
+      alert('Este local no recibe pedidos para hoy. Programa tu pedido desde el próximo día disponible.');
       setIsSubmitting(false);
       return;
     }

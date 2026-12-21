@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Store, Clock, CalendarClock, Timer } from 'lucide-react';
+import { Store, Clock, CalendarClock, CalendarDays, Timer } from 'lucide-react';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { getOrganizationDetails, updateOrganizationDetails } from '@/services/organizationService';
 import { Switch } from '@/components/ui/switch';
@@ -11,6 +11,8 @@ import {
 } from '@/components/settings/SettingsPrimitives';
 import { useSettingsDraft, useInstantFields } from '@/components/settings/settingsSave';
 import { useOrganizationSettings } from '@/components/settings/useOrganizationSettings';
+import Modal from '@/components/ui/Modal';
+import { Button } from '@/components/ui/button';
 
 const DAYS = { mon: 'Lunes', tue: 'Martes', wed: 'Miércoles', thu: 'Jueves', fri: 'Viernes', sat: 'Sábado', sun: 'Domingo' };
 
@@ -29,20 +31,54 @@ export default function HoursSettings() {
   const [saving, setSaving] = useState(false);
   const [hoursTab, setHoursTab] = useState('comercial');
 
-  // show_closed_banner vive en el jsonb settings: se mezcla con lo que haya en el servidor.
+  // show_closed_banner y schedule_from_next_open_day viven en el jsonb settings:
+  // se mezclan con lo que haya en el servidor. El resto son columnas. Todo va en un solo update.
+  const SETTINGS_KEYS = ['show_closed_banner', 'schedule_from_next_open_day'];
   const persist = async (patch) => {
-    if ('show_closed_banner' in patch) {
+    const columns = Object.fromEntries(Object.entries(patch).filter(([key]) => !SETTINGS_KEYS.includes(key)));
+    const settingsPatch = Object.fromEntries(Object.entries(patch).filter(([key]) => SETTINGS_KEYS.includes(key)));
+    if (Object.keys(settingsPatch).length > 0) {
       const current = await getOrganizationDetails(orgId);
       const settings = current?.settings && typeof current.settings === 'object' ? current.settings : {};
-      await updateOrganizationDetails(orgId, { settings: { ...settings, show_closed_banner: patch.show_closed_banner } });
-      return;
+      columns.settings = { ...settings, ...settingsPatch };
     }
-    await updateOrganizationDetails(orgId, patch);
+    await updateOrganizationDetails(orgId, columns);
   };
   const switches = useInstantFields(
-    { force_closed: false, show_closed_banner: true, instant_enabled: true, scheduling_enabled: false },
+    { force_closed: false, show_closed_banner: true, instant_enabled: true, scheduling_enabled: false, schedule_from_next_open_day: false },
     persist,
   );
+  // Aviso cuando un switch se apagó solo por depender de otro.
+  const [autoNotice, setAutoNotice] = useState(null);
+
+  const NEXT_DAY = 'schedule_from_next_open_day';
+
+  const toggleNextOpenDay = async (checked) => {
+    if (checked && switches.values.instant_enabled) {
+      const ok = await switches.toggleMany({ [NEXT_DAY]: true, instant_enabled: false }, 'Cambios guardados');
+      if (ok) setAutoNotice('instant-off');
+      return;
+    }
+    switches.toggle(NEXT_DAY, checked);
+  };
+
+  const toggleInstant = async (checked) => {
+    if (checked && switches.values[NEXT_DAY]) {
+      const ok = await switches.toggleMany({ instant_enabled: true, [NEXT_DAY]: false }, 'Cambios guardados');
+      if (ok) setAutoNotice('next-day-off');
+      return;
+    }
+    switches.toggle('instant_enabled', checked);
+  };
+
+  const toggleScheduling = async (checked) => {
+    if (!checked && switches.values[NEXT_DAY]) {
+      const ok = await switches.toggleMany({ scheduling_enabled: false, [NEXT_DAY]: false }, 'Cambios guardados');
+      if (ok) setAutoNotice(switches.values.instant_enabled ? 'next-day-off-scheduling' : 'no-orders');
+      return;
+    }
+    switches.toggle('scheduling_enabled', checked);
+  };
 
   useEffect(() => {
     if (!org) return;
@@ -57,6 +93,7 @@ export default function HoursSettings() {
       show_closed_banner: org.settings?.show_closed_banner !== false,
       instant_enabled: org.instant_enabled !== false,
       scheduling_enabled: org.scheduling_enabled === true,
+      schedule_from_next_open_day: org.settings?.schedule_from_next_open_day === true,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [org, load]);
@@ -155,7 +192,7 @@ export default function HoursSettings() {
             icon={Clock}
             control={(labelProps) => (
               <Switch {...labelProps} checked={switches.values.instant_enabled}
-                onCheckedChange={(checked) => switches.toggle('instant_enabled', checked)} />
+                onCheckedChange={toggleInstant} />
             )}
           />
           <SettingsOptionRow
@@ -165,7 +202,19 @@ export default function HoursSettings() {
             icon={CalendarClock}
             control={(labelProps) => (
               <Switch {...labelProps} checked={switches.values.scheduling_enabled}
-                onCheckedChange={(checked) => switches.toggle('scheduling_enabled', checked)} />
+                onCheckedChange={toggleScheduling} />
+            )}
+          />
+          <SettingsOptionRow
+            className="py-4"
+            title="Programar desde el próximo día abierto"
+            description={switches.values.scheduling_enabled
+              ? 'Tus clientes no podrán programar para hoy: el primer día disponible será el próximo día que abra tu local. Al activarlo se desactiva Pedidos para ahora.'
+              : 'Activa Pedidos programados para usar esta opción.'}
+            icon={CalendarDays}
+            control={(labelProps) => (
+              <Switch {...labelProps} checked={switches.values[NEXT_DAY]} disabled={!switches.values.scheduling_enabled}
+                onCheckedChange={toggleNextOpenDay} />
             )}
           />
           <SettingsOptionRow
@@ -200,6 +249,56 @@ export default function HoursSettings() {
       </SettingsCard>
 
       <SettingsSaveBar dirty={dirty} saving={saving} onSave={handleSave} onDiscard={discard} />
+      <AutoChangeNotice notice={autoNotice} onClose={() => setAutoNotice(null)} />
     </SettingsPage>
+  );
+}
+
+const AUTO_NOTICES = {
+  'instant-off': {
+    title: 'Se desactivó Pedidos para ahora',
+    body: [
+      'Activaste Programar desde el próximo día abierto. Para que tus clientes no puedan pedir para hoy, desactivamos Pedidos para ahora.',
+      'Desde ahora, en tu tienda online solo se podrán programar pedidos a partir del próximo día que abra tu local.',
+      'Si vuelves a activar Pedidos para ahora, esta opción se desactivará.',
+    ],
+  },
+  'next-day-off': {
+    title: 'Se desactivó Programar desde el próximo día abierto',
+    body: [
+      'Activaste Pedidos para ahora, así que tus clientes ya pueden pedir para hoy.',
+      'Por eso desactivamos Programar desde el próximo día abierto. Los pedidos programados vuelven a estar disponibles desde hoy.',
+    ],
+  },
+  'next-day-off-scheduling': {
+    title: 'Se desactivó Programar desde el próximo día abierto',
+    body: [
+      'Desactivaste Pedidos programados, así que esta opción ya no aplica y también se desactivó.',
+      'Tus clientes solo podrán hacer pedidos para ahora, dentro del horario comercial.',
+    ],
+  },
+  'no-orders': {
+    title: 'Tu tienda online no está recibiendo pedidos',
+    body: [
+      'Desactivaste Pedidos programados, así que Programar desde el próximo día abierto también se desactivó.',
+      'Como Pedidos para ahora también está desactivado, tus clientes no pueden hacer pedidos en la tienda online. Activa alguno de los dos para volver a recibirlos.',
+    ],
+  },
+};
+
+function AutoChangeNotice({ notice, onClose }) {
+  const content = notice ? AUTO_NOTICES[notice] : null;
+  return (
+    <Modal isOpen={!!content} onClose={onClose} hideHeader maxWidth="max-w-md">
+      {content && (
+        <div className="p-6">
+          <h2 className="text-lg font-semibold text-gray-950">{content.title}</h2>
+          <div className="mt-3 space-y-2">
+            {content.body.map((line) => <p key={line} className="text-sm leading-6 text-gray-600">{line}</p>)}
+          </div>
+          <Button className="mt-6 w-full" onClick={onClose} data-autofocus>Entendido</Button>
+        </div>
+      )}
+    </Modal>
   );
 }

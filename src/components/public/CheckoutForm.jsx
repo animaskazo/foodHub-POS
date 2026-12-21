@@ -9,6 +9,7 @@ import AddressAutocomplete from '../ui/AddressAutocomplete';
 import AddressMap from '../pos/AddressMap';
 import Modal from '../ui/Modal';
 import CheckoutTermsNotice from './CheckoutTermsNotice';
+import { buildScheduleDays, isAllowedScheduledDate } from '../../utils/scheduling';
 import { calculateDiscount } from '../../services/couponService';
 
 const InputField = ({ icon: Icon, label, isLoading, rightElement, ...props }) => (
@@ -250,21 +251,17 @@ const CheckoutForm = ({ onSubmit, isSubmitting, totalAmount, acceptsOnlinePaymen
   const flowAvailable = acceptsFlowPayments === true && totalAmount >= FLOW_MIN_AMOUNT;
   const belowDeliveryMin = isAnyDelivery && effectiveDeliveryMin > 0 && totalAmount < effectiveDeliveryMin;
   const uberOnlineBlocked = isUberDelivery && !(acceptsOnlinePayments === true || flowAvailable);
-  const [scheduleDate, setScheduleDate] = useState(() => dateInput(new Date()));
+  // Opción del negocio: no programar para hoy, solo desde el próximo día abierto.
+  const fromNextOpenDay = org?.settings?.schedule_from_next_open_day === true;
+  const scheduleDays = buildScheduleDays(getAvailability(org), { fromNextOpenDay });
+  const [scheduleDate, setScheduleDate] = useState(() => scheduleDays[0]?.iso || dateInput(new Date()));
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
-  const scheduleSlots = getSlots(org, scheduleDate);
-  const scheduleDays = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() + i);
-    return {
-      iso: dateInput(d),
-      label: i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : d.toLocaleDateString('es-CL', { weekday: 'short' }),
-      day: d.getDate(),
-    };
-  });
+  const scheduleSlots = scheduleDays.some(x => x.iso === scheduleDate) ? getSlots(org, scheduleDate) : [];
   const scheduleDayLabel = scheduleDays.find(x => x.iso === scheduleDate)?.label || '';
   const scheduleEmptyText = scheduleSlots.length === 0
-    ? (scheduleDayLabel ? `No hay horarios disponibles para ${scheduleDayLabel.toLowerCase()}.` : 'No hay horarios disponibles.')
+    ? (scheduleDays.length === 0
+      ? 'No hay días disponibles para programar en las próximas semanas.'
+      : scheduleDayLabel ? `No hay horarios disponibles para ${scheduleDayLabel.toLowerCase()}.` : 'No hay horarios disponibles.')
     : '';
   // "Entregar ahora" solo tiene sentido si se puede pedir ahora y el día visto está abierto
   const hideNowButton = isClosed || !instantAvailable;
@@ -399,6 +396,8 @@ const CheckoutForm = ({ onSubmit, isSubmitting, totalAmount, acceptsOnlinePaymen
         errs.scheduledAt = 'Selecciona una fecha y hora';
       } else if (new Date(form.scheduledAt) <= new Date()) {
         errs.scheduledAt = 'La hora debe ser futura';
+      } else if (!isAllowedScheduledDate(form.scheduledAt, { fromNextOpenDay })) {
+        errs.scheduledAt = `Este local recibe pedidos desde el ${scheduleDays[0]?.label?.toLowerCase() || 'próximo día abierto'}. Elige otro día.`;
       }
     }
     return errs;

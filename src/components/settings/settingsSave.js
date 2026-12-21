@@ -46,5 +46,14 @@ export function useInstantFields(initial, persist) {
       onError: () => setValues((prev) => ({ ...prev, [key]: previous })),
     });
   };
-  return { values, toggle, reset: setValues };
+  // Varios switches que dependen entre sí, en un solo guardado: si falla, vuelven todos.
+  const toggleMany = (patch, successMessage) => {
+    const previous = Object.fromEntries(Object.keys(patch).map((key) => [key, values[key]]));
+    setValues((prev) => ({ ...prev, ...patch }));
+    return saveInstantly(() => persist(patch), {
+      successMessage,
+      onError: () => setValues((prev) => ({ ...prev, ...previous })),
+    });
+  };
+  return { values, toggle, toggleMany, reset: setValues };
 }
