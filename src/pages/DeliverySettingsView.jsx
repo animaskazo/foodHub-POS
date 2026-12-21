@@ -23,6 +23,11 @@ const MODES = [
   { value: 'uber_direct', label: 'Uber Direct', icon: Globe, desc: 'Usa la red de repartidores de Uber para las entregas.' },
 ];
 
+// Montos en pesos: se escriben solo con dígitos ("12.490" = 12490, el punto es de miles)
+// y el campo puede quedar vacío mientras se edita.
+const moneyDigits = (text) => String(text).replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+const moneyDisplay = (value) => (value === '' || value == null ? '' : Number(value).toLocaleString('es-CL'));
+
 const SNAPSHOT_KEYS = ['store_lat', 'store_lng', 'delivery_polygon', 'delivery_fee', 'delivery_min_order', 'uber_client_id', 'uber_client_secret', 'uber_customer_id'];
 
 const buildSnapshot = (data, zones, info) => ({
@@ -691,11 +696,22 @@ const DeliverySettingsView = () => {
                             toast.error('Por favor ingresa un nombre para la zona.');
                             return;
                           }
-                          const exists = deliveryZones.some(z => z.id === editingZone.id);
+                          // Los campos se editan como texto (para poder borrarlos); se guardan como número.
+                          const zone = {
+                            ...editingZone,
+                            fee: Number(editingZone.fee) || 0,
+                            min_order: Number(editingZone.min_order) || 0,
+                            radius_km: Number(editingZone.radius_km) || 0,
+                          };
+                          if (zone.type === 'radius' && zone.radius_km <= 0) {
+                            toast.error('Ingresa la distancia máxima de la zona.');
+                            return;
+                          }
+                          const exists = deliveryZones.some(z => z.id === zone.id);
                           if (exists) {
-                            setDeliveryZones(deliveryZones.map(z => z.id === editingZone.id ? editingZone : z));
+                            setDeliveryZones(deliveryZones.map(z => z.id === zone.id ? zone : z));
                           } else {
-                            setDeliveryZones([...deliveryZones, editingZone]);
+                            setDeliveryZones([...deliveryZones, zone]);
                           }
                           setShowZoneModal(false);
                           setEditingZone(null);
@@ -723,10 +739,11 @@ const DeliverySettingsView = () => {
                           <div>
                             <label className="mb-2 block text-sm font-medium text-gray-900">Costo de envío ($)</label>
                             <input
-                              type="number"
-                              min="0"
-                              value={editingZone.fee}
-                              onChange={(e) => setEditingZone({ ...editingZone, fee: Number(e.target.value) })}
+                              type="text"
+                              inputMode="numeric"
+                              autoComplete="off"
+                              value={moneyDisplay(editingZone.fee)}
+                              onChange={(e) => setEditingZone({ ...editingZone, fee: moneyDigits(e.target.value) })}
                               className="h-11 w-full rounded-xl border border-gray-300 bg-white px-4 text-sm outline-none focus:ring-2 focus:ring-black"
                               placeholder="Ej: 1500"
                             />
@@ -734,10 +751,11 @@ const DeliverySettingsView = () => {
                           <div>
                             <label className="mb-2 block text-sm font-medium text-gray-900">Monto mínimo ($)</label>
                             <input
-                              type="number"
-                              min="0"
-                              value={editingZone.min_order}
-                              onChange={(e) => setEditingZone({ ...editingZone, min_order: Number(e.target.value) })}
+                              type="text"
+                              inputMode="numeric"
+                              autoComplete="off"
+                              value={moneyDisplay(editingZone.min_order)}
+                              onChange={(e) => setEditingZone({ ...editingZone, min_order: moneyDigits(e.target.value) })}
                               className="h-11 w-full rounded-xl border border-gray-300 bg-white px-4 text-sm outline-none focus:ring-2 focus:ring-black"
                               placeholder="Ej: 5000"
                             />
@@ -776,7 +794,7 @@ const DeliverySettingsView = () => {
                               step="0.5"
                               min="0.5"
                               value={editingZone.radius_km}
-                              onChange={(e) => setEditingZone({ ...editingZone, radius_km: Number(e.target.value) })}
+                              onChange={(e) => setEditingZone({ ...editingZone, radius_km: e.target.value })}
                               className="h-11 w-full rounded-xl border border-gray-300 bg-white px-4 text-sm outline-none focus:ring-2 focus:ring-black"
                               placeholder="Ej: 3.5"
                             />
