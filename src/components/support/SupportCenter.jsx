@@ -101,7 +101,7 @@ export default function SupportCenter() {
   const openTicket = (ticket) => { markSeen(ticket); setActiveId(ticket.id); setView('ticket'); };
 
   return (
-    <BottomSheet isOpen={open} onClose={close} labelledBy="support-title">
+    <BottomSheet isOpen={open} onClose={close} labelledBy="support-title" width="sm:max-w-2xl sm:h-[min(760px,92dvh)]">
       {({ dragHandlers }) => (
         <div className="flex min-h-0 flex-1 flex-col">
           {view === 'list' && (

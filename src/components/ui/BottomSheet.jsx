@@ -14,7 +14,8 @@ const prefersReducedMotion = () => matches('(prefers-reduced-motion: reduce)');
  * - Se puede tomar a mitad de una animación: todo parte del valor actual en pantalla.
  * - Con "reducir movimiento" solo hace un fundido.
  */
-export default function BottomSheet({ isOpen, onClose, labelledBy, children }) {
+// width: clase de ancho máximo en pantallas grandes (en celular ocupa todo el ancho).
+export default function BottomSheet({ isOpen, onClose, labelledBy, children, width = 'sm:max-w-md' }) {
   const [mounted, setMounted] = useState(isOpen);
   if (isOpen && !mounted) setMounted(true);
 
@@ -161,7 +162,7 @@ export default function BottomSheet({ isOpen, onClose, labelledBy, children }) {
         aria-modal="true"
         aria-labelledby={labelledBy}
         tabIndex={-1}
-        className="relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[28px] bg-[#f2f2f7] shadow-[0_-12px_40px_rgba(0,0,0,0.18)] outline-none sm:max-w-md sm:rounded-[28px] sm:shadow-2xl"
+        className={`relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[28px] bg-[#f2f2f7] shadow-[0_-12px_40px_rgba(0,0,0,0.18)] outline-none sm:rounded-[28px] sm:shadow-2xl ${width}`}
         style={{ transform: 'translate3d(0, 100%, 0)', willChange: 'transform' }}
       >
         <div
