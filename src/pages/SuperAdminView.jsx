@@ -85,7 +85,7 @@ const SuperAdminView = () => {
   const [newSellerEmail, setNewSellerEmail] = useState('');
   const [createdPin, setCreatedPin] = useState(null);
 
-  const ROLE_LABELS = { owner: 'Administrador', admin: 'Administrador', manager: 'Encargado', cashier: 'Vendedor', kitchen: 'Cocina', waiter: 'Mesero' };
+  const ROLE_LABELS = { owner: 'Administrador', admin: 'Administrador', manager: 'Encargado', cashier: 'Vendedor', kitchen: 'Cocina', waiter: 'Mesero', driver: 'Repartidor' };
 
   const callStaffFn = async (payload) => {
     const { data, error } = await supabase.functions.invoke('create-staff', { body: payload });

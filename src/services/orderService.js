@@ -314,7 +314,8 @@ export const getOrders = async (startDate, endDate) => {
         created_at, updated_at, table_id, customer_name, customer_phone,
         customer_id, delivery_address, delivery_notes, delivery_fee,
         coupon_id, scheduled_at, uber_delivery_id, uber_tracking_url, uber_status,
-        whatsapp_msg_id,
+        whatsapp_msg_id, delivery_provider, driver_id, picked_up_at, delivery_photo_url,
+        driver:staff!orders_driver_id_fkey(full_name),
         payments(*),
         order_items(*, order_item_variants(*), order_item_ingredients(*))
       `)
@@ -345,7 +346,7 @@ export const getKitchenOrders = async () => {
     const { data, error } = await supabase
       .from('orders')
       .select(`
-        *, discount_amount,
+        *, discount_amount, driver:staff!orders_driver_id_fkey(full_name),
         payments(*),
         restaurant_tables(name, table_zones(name)),
         order_items(*, order_item_variants(variant_option_name), order_item_ingredients(ingredient_name))
@@ -387,7 +388,7 @@ export const getOrderWithItems = async (orderId) => {
   const { data, error } = await supabase
     .from('orders')
     .select(`
-      *, discount_amount,
+      *, discount_amount, driver:staff!orders_driver_id_fkey(full_name),
       payments(*),
       restaurant_tables(name, table_zones(name)),
       order_items(*, order_item_variants(variant_option_name), order_item_ingredients(ingredient_name))

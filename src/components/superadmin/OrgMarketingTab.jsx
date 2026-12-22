@@ -8,7 +8,7 @@ import EmailPreview from '@/components/marketing/EmailPreview';
 import { getCampaignDeliveries, getEmailBrand, getOrgMarketingOverview, isMarketingNotEnabled } from '@/services/marketingService';
 import { CAMPAIGN_STATUS, deliveriesToCsv, summarizeDeliveries, summarizeMarketing } from '@/utils/marketing';
 
-const ROLE_LABEL = { owner: 'Dueño', admin: 'Administrador', manager: 'Encargado', cashier: 'Cajero', kitchen: 'Cocina' };
+const ROLE_LABEL = { owner: 'Dueño', admin: 'Administrador', manager: 'Encargado', cashier: 'Cajero', kitchen: 'Cocina', driver: 'Repartidor' };
 
 const DELIVERY_STATUS = {
   sent: { label: 'Enviado', className: 'bg-emerald-50 text-emerald-700' },

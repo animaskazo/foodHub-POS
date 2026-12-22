@@ -106,6 +106,8 @@ serve(async (req) => {
   if (action === "create") {
     const email = String(body.email || "").trim().toLowerCase();
     const fullName = String(body.full_name || "").trim() || email.split("@")[0];
+    // Roles que el negocio puede crear desde la app: vendedor (por defecto) o repartidor propio.
+    const role = body.role === "driver" ? "driver" : "cashier";
     let organizationId = String(body.organization_id || "");
     if (!email) return json({ error: "email requerido" }, 400);
     const supCreate = await isSupremo(sb, me);
@@ -134,7 +136,7 @@ serve(async (req) => {
       id: created.user.id,
       organization_id: organizationId,
       full_name: fullName,
-      role: "cashier",
+      role,
       is_active: true,
     });
     if (staffErr) {

@@ -22,7 +22,7 @@ export const TICKET_PRIORITY = {
   urgent: { label: 'Urgente', tone: 'red' },
 };
 
-export const ROLE_LABELS = { owner: 'Dueño', admin: 'Administrador', manager: 'Encargado', cashier: 'Vendedor' };
+export const ROLE_LABELS = { owner: 'Dueño', admin: 'Administrador', manager: 'Encargado', cashier: 'Vendedor', driver: 'Repartidor' };
 
 export const isTicketOpen = (status) => !['resolved', 'closed'].includes(status);
 

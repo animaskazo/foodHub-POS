@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import Modal from '../ui/Modal';
 import AddressMap from './AddressMap';
 import UberDeliveryCard from './UberDeliveryCard';
+import OwnDeliveryCard from './OwnDeliveryCard';
 import { parseOrderLocation, reverseGeocode, shortAddressLabel } from '../../utils/geo';
 import { fmt, getKitchenTime, getPaymentMethod, getStatusTag, isKlapPendingOrder } from '../../utils/orderUtils';
 
@@ -195,6 +196,7 @@ const OrderDetailModal = ({
                   </div>
 
                   <UberDeliveryCard order={order} organization={organization} canRequestUber={canRequestUber} />
+                  <OwnDeliveryCard order={order} />
                 </div>
               ) : (
                 <div>

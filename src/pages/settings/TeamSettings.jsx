@@ -7,10 +7,12 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import ConfirmModal from '@/components/ui/ConfirmModal';
 import {
-  SettingsPage, SettingsCard, SettingsBlock, SettingsField, SettingsInput, SettingsStatus, SettingsLoading,
+  SettingsPage, SettingsCard, SettingsBlock, SettingsField, SettingsInput, SettingsStatus, SettingsLoading, SettingsSegmented,
 } from '@/components/settings/SettingsPrimitives';
 
-const ROLE_LABELS = { owner: 'Dueño', admin: 'Administrador', manager: 'Encargado', cashier: 'Vendedor' };
+const ROLE_LABELS = { owner: 'Dueño', admin: 'Administrador', manager: 'Encargado', cashier: 'Vendedor', driver: 'Repartidor' };
+// Roles que se pueden crear desde aquí (create-staff acepta cashier o driver).
+const NEW_ROLES = [{ value: 'cashier', label: 'Vendedor' }, { value: 'driver', label: 'Repartidor' }];
 
 export default function TeamSettings() {
   useDocumentTitle('Equipo · Configuración');
@@ -19,7 +21,7 @@ export default function TeamSettings() {
   const [staff, setStaff] = useState([]);
   const [busy, setBusy] = useState(null); // 'create' | member.id | null
   const [showInvite, setShowInvite] = useState(false);
-  const [newMember, setNewMember] = useState({ name: '', email: '' });
+  const [newMember, setNewMember] = useState({ name: '', email: '', role: 'cashier' });
   const [createdPin, setCreatedPin] = useState(null);
   const [confirmReset, setConfirmReset] = useState(null);
 
@@ -53,12 +55,13 @@ export default function TeamSettings() {
     setBusy('create');
     setCreatedPin(null);
     try {
-      const data = await invokeStaffAction({ action: 'create', email, full_name: newMember.name.trim(), organization_id: orgId });
+      const data = await invokeStaffAction({ action: 'create', email, full_name: newMember.name.trim(), organization_id: orgId, role: newMember.role });
       setCreatedPin({ email, pin: data.pin });
-      setNewMember({ name: '', email: '' });
+      const created = NEW_ROLES.find((r) => r.value === newMember.role)?.label || 'Vendedor';
+      setNewMember({ name: '', email: '', role: 'cashier' });
       setShowInvite(false);
       await reloadStaff();
-      toast.success('Vendedor creado');
+      toast.success(`${created} creado`);
     } catch (e) {
       console.error(e);
       toast.error(e.message || 'No se pudo crear el vendedor');
@@ -132,7 +135,12 @@ export default function TeamSettings() {
       )}
 
       {showInvite && (
-        <SettingsCard title="Nuevo vendedor" description="Se crea con un PIN de un solo uso para su primer ingreso.">
+        <SettingsCard title={newMember.role === 'driver' ? 'Nuevo repartidor' : 'Nuevo vendedor'}
+          description={newMember.role === 'driver'
+            ? 'Se crea con un PIN de un solo uso. En la app móvil solo verá los pedidos de delivery propio para tomarlos y entregarlos con foto.'
+            : 'Se crea con un PIN de un solo uso para su primer ingreso.'}>
+          <SettingsSegmented label="Rol" options={NEW_ROLES} value={newMember.role}
+            onChange={(role) => setNewMember({ ...newMember, role })} className="sm:max-w-xs" />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <SettingsField label="Nombre" htmlFor="member-name">
               <SettingsInput id="member-name" value={newMember.name} placeholder="Ej: María"
