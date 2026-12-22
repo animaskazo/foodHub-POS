@@ -62,7 +62,10 @@ const OrderDetailModal = ({
           : null,
       };
 
-  const canRequestUber = ['owner', 'admin', 'superadmin'].includes(userRole);
+  // Cotizar Uber solo mientras el pedido sigue abierto y ningún repartidor propio lo tomó
+  // (entregado, cancelado o ya en camino con el repartidor de la app: no aplica).
+  const canRequestUber = ['owner', 'admin', 'superadmin'].includes(userRole)
+    && !['delivered', 'cancelled', 'refunded'].includes(order.status) && !order.driver_id;
 
   return (
     <Modal
