@@ -5,6 +5,7 @@ export const EMAIL_PREF_DEFAULTS = {
   sale_notification_to: null,
   customer_receipt_channels: ['delivery', 'pickup'],
   order_ready_channels: ['delivery', 'pickup'],
+  order_on_the_way_channels: ['delivery'],
 };
 
 export const EMAIL_CHANNELS = [

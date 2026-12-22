@@ -17,6 +17,8 @@ const EMAIL_ROWS = [
   { key: 'sale_notification_channels', title: 'Aviso de cada venta', description: 'Te llega un resumen de cada venta.' },
   { key: 'customer_receipt_channels', title: 'Confirmación de pedido', description: 'El cliente recibe el detalle de su compra.' },
   { key: 'order_ready_channels', title: 'Pedido listo', description: 'Avisa al cliente cuando puede retirar o va en camino.' },
+  // Solo delivery: sale cuando el repartidor propio toma el pedido desde la app.
+  { key: 'order_on_the_way_channels', title: 'Pedido en camino', description: 'Avisa al cliente cuando el repartidor toma su pedido y sale a entregarlo.', channels: ['delivery'] },
 ];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -126,7 +128,7 @@ export default function EmailSettingsSection({ organizationId, canEdit }) {
           return (
             <SettingsBlock key={row.key} first={index === 0} title={row.title} description={row.description}>
               <div className="divide-y divide-gray-100">
-                {EMAIL_CHANNELS.map((channel) => {
+                {EMAIL_CHANNELS.filter((channel) => !row.channels || row.channels.includes(channel.key)).map((channel) => {
                   const key = `${row.key}:${channel.key}`;
                   return (
                     <SettingsOptionRow

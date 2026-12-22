@@ -13,12 +13,14 @@ const EMAIL_PREF_DEFAULTS: Record<string, unknown> = {
   sale_notification_to: null,
   customer_receipt_channels: ['delivery', 'pickup'],
   order_ready_channels: ['delivery', 'pickup'],
+  order_on_the_way_channels: ['delivery'],
 }
 
 const CHANNEL_PREF_KEY: Record<string, string> = {
   sale_notification: 'sale_notification_channels',
   order_confirmed: 'customer_receipt_channels',
   order_ready: 'order_ready_channels',
+  order_on_the_way: 'order_on_the_way_channels',
 }
 
 // Misma regla que pos_receipts.order_channel.
@@ -226,6 +228,94 @@ serve(async (req) => {
 </table>
 </td></tr>
 </table>
+</body>
+</html>
+      `
+    } else if (type === 'order_on_the_way') {
+      // El repartidor propio tomó el pedido y salió a entregarlo.
+      const esc = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+      const money = (v: unknown) => `$${Math.round(Number(v) || 0).toLocaleString('es-CL')}`
+      const font = "font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;"
+      const orgName = esc(data.organization?.name || 'FoodHub')
+      const orgLogo = data.organization?.logo_url || null
+      const firstName = esc(String(data.customer_name || '').trim().split(/\s+/)[0] || '')
+      const driver = esc(String(data.driver_name || '').trim().split(/\s+/)[0] || 'Nuestro repartidor')
+      const orderNumber = esc(data.order_number || '')
+      const address = esc(data.delivery_address || '')
+      const leftAt = data.picked_up_at
+        ? new Date(data.picked_up_at).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Santiago' })
+        : ''
+      const due = Math.round(Number(data.amount_due) || 0)
+      subject = `Tu pedido ${data.order_number || ''} va en camino`
+
+      const row = (label: string, value: string, strong = false) => value ? `
+                <tr>
+                  <td style="padding: 12px 0; border-top: 1px solid #f0f0f0; ${font} font-size: 14px; color: #6e6e73;">${label}</td>
+                  <td style="padding: 12px 0; border-top: 1px solid #f0f0f0; ${font} font-size: 14px; color: #111111; text-align: right; ${strong ? 'font-weight: 700;' : 'font-weight: 600;'}">${value}</td>
+                </tr>` : ''
+      const items = (data.items || []).map((item: any) => `
+                <tr>
+                  <td style="padding: 6px 0; ${font} font-size: 14px; color: #111111;"><span style="color: #6e6e73;">${Math.round(Number(item.quantity) || 1)} ×</span> ${esc(item.product_name)}</td>
+                </tr>`).join('')
+
+      html = `
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${esc(subject)}</title></head>
+<body style="margin: 0; padding: 0; background-color: #f5f5f7;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f5f7; padding: 24px 12px;">
+    <tr><td align="center">
+      <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 480px; background-color: #ffffff; border-radius: 20px; overflow: hidden;">
+        <tr>
+          <td style="padding: 28px 24px 0 24px; text-align: center;">
+            ${orgLogo ? `<img src="${esc(orgLogo)}" alt="${orgName}" width="56" height="56" style="width: 56px; height: 56px; border-radius: 14px; object-fit: cover; display: inline-block;" />`
+              : `<p style="margin: 0; ${font} font-size: 15px; font-weight: 700; color: #111111;">${orgName}</p>`}
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 24px 24px 8px 24px; text-align: center;">
+            <div style="display: inline-block; width: 64px; height: 64px; line-height: 64px; border-radius: 32px; background-color: #e8f0fe; font-size: 30px;">🛵</div>
+            <h1 style="margin: 16px 0 6px 0; ${font} font-size: 26px; line-height: 1.2; font-weight: 700; letter-spacing: -0.5px; color: #000000;">Tu pedido va en camino</h1>
+            <p style="margin: 0; ${font} font-size: 15px; line-height: 1.5; color: #3a3a3c;">
+              ${firstName ? `Hola ${firstName}, ` : ''}${driver} salió${leftAt ? ` a las ${leftAt}` : ''} con tu pedido <strong style="white-space: nowrap;">${orderNumber}</strong> de ${orgName}. Llegará pronto.
+            </p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 20px 24px 4px 24px;">
+            <table width="100%" cellpadding="0" cellspacing="0">
+              ${row('Entrega en', address)}
+              ${row('Repartidor', driver)}
+              ${row('Total del pedido', money(data.total))}
+              ${due > 0 ? row('Por pagar al recibir', money(due), true) : row('Pago', 'Pagado')}
+            </table>
+          </td>
+        </tr>
+        ${due > 0 ? `
+        <tr>
+          <td style="padding: 8px 24px 0 24px;">
+            <p style="margin: 0; padding: 12px 14px; border-radius: 12px; background-color: #fff4e5; ${font} font-size: 13px; line-height: 1.45; color: #8a4b00;">
+              Ten listo el pago de <strong>${money(due)}</strong> para recibir tu pedido.
+            </p>
+          </td>
+        </tr>` : ''}
+        ${items ? `
+        <tr>
+          <td style="padding: 20px 24px 0 24px;">
+            <p style="margin: 0 0 4px 0; ${font} font-size: 12px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #8e8e93;">Tu pedido</p>
+            <table width="100%" cellpadding="0" cellspacing="0">${items}</table>
+          </td>
+        </tr>` : ''}
+        <tr>
+          <td style="padding: 24px; text-align: center;">
+            <p style="margin: 0; ${font} font-size: 12px; line-height: 1.5; color: #8e8e93;">
+              Recibes este correo porque hiciste un pedido en ${orgName}.
+            </p>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+  </table>
 </body>
 </html>
       `
