@@ -416,7 +416,7 @@ const ProductDetailView = ({ product, onAdd, onBack, initialVariant = null, init
                           return off ? (
                             <span className="flex items-baseline gap-1.5 text-sm tabular-nums">
                               <span className="text-gray-400 line-through"><span className="sr-only">Antes </span>${gross.toLocaleString('es-CL')}</span>
-                              <span className="font-bold text-rose-600">${(gross - off).toLocaleString('es-CL')}</span>
+                              <span className="font-bold text-gray-900">${(gross - off).toLocaleString('es-CL')}</span>
                             </span>
                           ) : <span className="font-bold text-sm text-gray-900">${gross.toLocaleString('es-CL')}</span>;
                         })()}

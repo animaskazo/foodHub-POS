@@ -159,7 +159,7 @@ const ProductCard = ({ product, quantity, cartItemId, onAdd, onAddDirect, onUpda
         <div>
           {/* Price */}
           <div className="mb-1 flex flex-wrap items-baseline gap-x-1.5">
-            <span className={`font-extrabold text-base tabular-nums ${shown.originalPrice ? 'text-rose-600' : 'text-gray-900'}`}>
+            <span className="font-extrabold text-base tabular-nums text-gray-900">
               {hasVariants ? 'Desde ' : ''}${fmt(shown.price)}
             </span>
             {shown.originalPrice ? (
