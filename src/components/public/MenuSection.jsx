@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { discountedPrice } from '../../utils/cartDiscounts';
 import { X, Plus, Check, MapPin, ExternalLink, Clock, ChefHat, ShoppingBag } from 'lucide-react';
 import ProductDetailView from './ProductDetailView';
 import ProductMedia from './ProductMedia';
@@ -27,6 +28,7 @@ const ProductCard = ({ product, quantity, cartItemId, onAdd, onAddDirect, onUpda
     }
     return product.price;
   }, [product, hasVariants]);
+  const shown = discountedPrice(product, displayPrice, 'online');
 
   const handleTap = (e) => {
     if (e) e.stopPropagation();
@@ -152,8 +154,11 @@ const ProductCard = ({ product, quantity, cartItemId, onAdd, onAddDirect, onUpda
           {/* Price */}
           <div className="mb-1">
             <span className="font-extrabold text-gray-900 text-base">
-              {hasVariants ? 'Desde ' : ''}${fmt(displayPrice)}
+              {hasVariants ? 'Desde ' : ''}${fmt(shown.price)}
             </span>
+            {shown.originalPrice ? (
+              <span className="ml-1.5 text-sm text-gray-400 line-through">${fmt(shown.originalPrice)}</span>
+            ) : null}
           </div>
 
           {/* Name */}

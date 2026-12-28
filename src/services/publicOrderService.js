@@ -3,6 +3,9 @@ import { parseBundleLimits } from './catalogService';
 import { checkInventoryStock, deductInventoryForOrder } from './inventoryService';
 import { findCustomerByPhone, upsertCustomerForOrder } from './customerService';
 import { getCartItemUnitPrice, getBundleOptionUnitPrice, getCartTotal } from '../utils/cartTotals';
+import { DISCOUNT_COLUMNS } from '../utils/discounts';
+import { catalogDiscountFields, orderItemDiscountColumns, couponLines } from '../utils/cartDiscounts';
+import { couponEligibleTotal } from '../utils/discounts';
 import { normalizeCode, validateCoupon, calculateDiscount } from './couponService';
 import { appendItemsToOrder, PAID_PAYMENT_STATUSES } from './orderService';
 
@@ -62,8 +65,9 @@ export const getPublicCatalog = async (organizationId) => {
         stock_quantity,
         track_inventory,
         low_stock_threshold,
+        ${DISCOUNT_COLUMNS},
         product_categories (
-          categories ( id, name )
+          categories ( id, name, is_active, ${DISCOUNT_COLUMNS} )
         ),
         product_images ( url ),
         variant_groups (
@@ -177,6 +181,7 @@ export const getPublicCatalog = async (organizationId) => {
       trackInventory: p.track_inventory === true,
       lowStockThreshold: p.low_stock_threshold ?? null,
       variants: variantGroup?.variant_options?.filter(v => v.is_active) || [],
+      ...catalogDiscountFields(p),
       ingredients: (p.product_ingredients || []).map(pi => {
         if (!pi.ingredients || !pi.ingredients.is_active) return null;
         return { ...pi.ingredients, isBase: pi.is_base, isExtra: pi.is_extra };
@@ -251,8 +256,10 @@ export const createPublicOrder = async ({
       .eq('code', normalizeCode(couponCode))
       .maybeSingle();
 
-    if (coupon && validateCoupon(coupon, cartTotal).valid) {
-      discountAmount = calculateDiscount(coupon, cartTotal);
+    // El cupón no se combina con descuentos de producto/categoría: solo rebaja lo que va a precio normal.
+    const couponBase = couponEligibleTotal(couponLines(cartItems));
+    if (coupon && couponBase > 0 && validateCoupon(coupon, cartTotal).valid) {
+      discountAmount = calculateDiscount(coupon, couponBase);
       couponId = coupon.id;
     }
   }
@@ -347,6 +354,7 @@ export const createPublicOrder = async ({
         quantity: item.quantity,
         unit_price: lineUnitPrice,
         total_price: lineUnitPrice * item.quantity,
+        ...orderItemDiscountColumns(item),
       })
       .select()
       .single();
@@ -507,7 +515,7 @@ async function sendBusinessSaleNotification({ order, cartItems, orgData, branchD
     const items = cartItems.map(item => ({
       product_name: item.name + (item.variant ? ` (${item.variant.name})` : ''),
       quantity: item.quantity,
-      total_price: item.price * item.quantity,
+      total_price: getCartItemUnitPrice(item) * item.quantity,
     }));
     await sendEmail({
       type: 'sale_notification',

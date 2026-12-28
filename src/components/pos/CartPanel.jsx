@@ -7,8 +7,10 @@ import { Button } from "../ui/button";
 import { getFirstOrganizationId } from '../../services/organizationService';
 import { supabase } from '../../lib/supabase';
 import { getRestaurantTables, onTablesChanged } from '../../services/tableService';
-import { getCartItemUnitPrice, getCartTotal } from '../../utils/cartTotals';
+import { getCartItemUnitPrice, getCartTotal, getCartItemDiscount, getCartItemListUnitPrice } from '../../utils/cartTotals';
 import { calculateDiscount } from '../../services/couponService';
+import { couponEligibleTotal } from '../../utils/discounts';
+import { couponLines } from '../../utils/cartDiscounts';
 
 const CartPanel = ({ cartItems = [], dineInEnabled = false, activeTable, onClearTable, onRemove, onUpdateQty, onCharge, onNewOrder, onResetOrder, isMobile, onCloseMobile, onChangeTableMobile, onItemClick, onSaveOrder, onTableSelect, taxRate = 0.19, coupon, onApplyCoupon, onRemoveCoupon, couponError, couponLoading, isSavingOrder = false }) => {
   const items = cartItems;
@@ -42,7 +44,7 @@ const CartPanel = ({ cartItems = [], dineInEnabled = false, activeTable, onClear
   // `getCartTotal`: estándar = base + extras; combo = `price` ya es el total
   // (no se suman `selectedOptions` de nuevo para no duplicar).
   const cartTotal = getCartTotal(items);
-  const discountAmount = coupon ? calculateDiscount(coupon, cartTotal) : 0;
+  const discountAmount = coupon ? calculateDiscount(coupon, couponEligibleTotal(couponLines(items))) : 0;
   const total = Math.max(0, cartTotal - discountAmount);
   const subtotal = Math.round(total / (1 + taxRate));
   const tax = total - subtotal;
@@ -256,7 +258,12 @@ const CartPanel = ({ cartItems = [], dineInEnabled = false, activeTable, onClear
                         ))}
                       </div>
                     )}
-                    <p className="text-xs text-gray-400 mt-1">${fmt(getCartItemUnitPrice(item))} c/u</p>
+                    <p className="text-xs text-gray-400 mt-1">
+                      ${fmt(getCartItemUnitPrice(item))} c/u
+                      {getCartItemDiscount(item) > 0 && (
+                        <span className="ml-1.5 line-through">${fmt(getCartItemListUnitPrice(item))}</span>
+                      )}
+                    </p>
 
                     {/* Qty Controls */}
                     <div className={`inline-flex items-center bg-gray-100/80 rounded-full mt-2.5 ${item.isSaved ? 'opacity-50 pointer-events-none' : ''}`}>

@@ -25,7 +25,11 @@ export const getBundleOptionUnitPrice = (sel) => {
   return unit;
 };
 
-export const getCartItemUnitPrice = (item) => {
+// Descuento de producto/categoría por unidad (lo calcula priceCartItems en cartDiscounts.js).
+export const getCartItemDiscount = (item) => Math.max(0, Math.round(Number(item?.discountUnit) || 0));
+
+/** Precio unitario sin el descuento de producto/categoría. */
+export const getCartItemListUnitPrice = (item) => {
   const base = Math.round(item.price || 0);
   // Los combos ya traen el total calculado en `price`. No sumar opciones de nuevo.
   if (item.type === 'bundle') {
@@ -33,6 +37,10 @@ export const getCartItemUnitPrice = (item) => {
   }
   return base + sumExtraIngredients(item.selectedIngredients);
 };
+
+/** Precio unitario cobrado (con el descuento de producto/categoría). */
+export const getCartItemUnitPrice = (item) =>
+  Math.max(0, getCartItemListUnitPrice(item) - getCartItemDiscount(item));
 
 export const getCartItemLineTotal = (item) =>
   getCartItemUnitPrice(item) * (item.quantity || 1);

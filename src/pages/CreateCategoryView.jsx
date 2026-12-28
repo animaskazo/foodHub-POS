@@ -11,6 +11,8 @@ import { getFirstOrganizationId, createCategory, getCategoryById, updateCategory
 import CategoryProductsModal from '../components/admin/CategoryProductsModal';
 import { Button } from '@/components/ui/button';
 import EditorHeader, { EditorFooter } from '../components/ui/EditorHeader';
+import DiscountSection from '../components/catalog/DiscountSection';
+import { discountFormOf, emptyDiscountForm, validateDiscountForm } from '../utils/discounts';
 
 const SectionRow = ({ icon, title, description, children }) => (
   <SettingsOptionRow
@@ -47,6 +49,7 @@ const CreateCategoryView = () => {
     show_online: true,
     show_in_whatsapp: true,
     imageUrl: '',
+    discount: emptyDiscountForm(),
   });
   const [initialData, setInitialData] = useState(null);
   const [allProducts, setAllProducts] = useState([]);
@@ -84,6 +87,7 @@ const CreateCategoryView = () => {
             show_online: category.show_online,
             show_in_whatsapp: category.show_in_whatsapp,
             imageUrl: category.image_url || '',
+            discount: discountFormOf(category),
           };
           setFormData(data);
           setInitialData(data);
@@ -123,6 +127,11 @@ const CreateCategoryView = () => {
   const handleSave = async () => {
     if (!formData.name) {
       alert("El nombre de la categoría es obligatorio");
+      return;
+    }
+    const discountProblem = validateDiscountForm(formData.discount);
+    if (discountProblem) {
+      toast.error(`Descuento: ${discountProblem}`);
       return;
     }
     
@@ -279,6 +288,10 @@ const CreateCategoryView = () => {
 
               </div>
             </div>
+
+            {/* ── Descuento ─────────────────────────────── */}
+            <DiscountSection scope="category" value={formData.discount}
+              onChange={discount => setFormData(prev => ({ ...prev, discount }))} />
           </div>
         )}
       </main>

@@ -11,6 +11,8 @@ import Modal from '../ui/Modal';
 import CheckoutTermsNotice from './CheckoutTermsNotice';
 import { buildScheduleDays, isAllowedScheduledDate } from '../../utils/scheduling';
 import { calculateDiscount } from '../../services/couponService';
+import { couponEligibleTotal } from '../../utils/discounts';
+import { couponLines } from '../../utils/cartDiscounts';
 
 const InputField = ({ icon: Icon, label, isLoading, rightElement, ...props }) => (
   <div className="relative">
@@ -451,7 +453,7 @@ const CheckoutForm = ({ onSubmit, isSubmitting, totalAmount, acceptsOnlinePaymen
     setCouponError('');
     try {
       const { applyCouponCode } = await import('../../services/couponService');
-      const result = await applyCouponCode(couponCode, organizationId, totalAmount);
+      const result = await applyCouponCode(couponCode, organizationId, totalAmount, couponEligibleTotal(couponLines(cartItems)));
       if (result.valid) {
         setAppliedCoupon(result.coupon);
         setCouponError('');
@@ -473,7 +475,7 @@ const CheckoutForm = ({ onSubmit, isSubmitting, totalAmount, acceptsOnlinePaymen
   };
 
   const discountAmount = appliedCoupon
-    ? calculateDiscount(appliedCoupon, totalAmount)
+    ? calculateDiscount(appliedCoupon, couponEligibleTotal(couponLines(cartItems)))
     : 0;
   const finalTotal = totalAmount - discountAmount;
 

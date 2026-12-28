@@ -33,6 +33,8 @@ import PrintableReceipt from '../components/pos/PrintableReceipt';
 import { printReceipt, printReceiptAsPDF } from '../services/printerService';
 import { getCartTotal, getCartTotalsWithTax, getCartItemUnitPrice, sumExtraIngredients } from '../utils/cartTotals';
 import { calculateDiscount } from '../services/couponService';
+import { couponEligibleTotal } from '../utils/discounts';
+import { couponLines, priceCartItems } from '../utils/cartDiscounts';
 
 
 const PosView = () => {
@@ -65,7 +67,10 @@ const PosView = () => {
     else if (action === 'logout') await handleLogout();
   };
 
-  const [cartItems, setCartItems] = useState([]);
+  // El carrito pasa siempre por priceCartItems: aplica los descuentos de producto/categoría del POS.
+  const [cartItems, setCartItemsRaw] = useState([]);
+  const setCartItems = useCallback(update => setCartItemsRaw(prev =>
+    priceCartItems(typeof update === 'function' ? update(prev) : update, 'pos')), []);
   const [posPrintOrder, setPosPrintOrder] = useState(null);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('pago');
@@ -585,7 +590,7 @@ const PosView = () => {
     setCouponError('');
     try {
       const { applyCouponCode } = await import('../services/couponService');
-      const result = await applyCouponCode(code, organization.id, getCartTotal(cartItems));
+      const result = await applyCouponCode(code, organization.id, getCartTotal(cartItems), couponEligibleTotal(couponLines(cartItems)));
       if (result.valid) {
         setAppliedCoupon(result.coupon);
         setCouponError('');
@@ -651,7 +656,7 @@ const PosView = () => {
     try {
       const cartTotal = getCartTotal(cartItems);
       const deliveryFee = deliveryInfo?.deliveryFee || 0;
-      const discountAmount = appliedCoupon ? calculateDiscount(appliedCoupon, cartTotal) : 0;
+      const discountAmount = appliedCoupon ? calculateDiscount(appliedCoupon, couponEligibleTotal(couponLines(cartItems))) : 0;
       const total = cartTotal - discountAmount + deliveryFee;
       const subtotal = Math.round(total / (1 + taxRate));
       const tax = total - subtotal;

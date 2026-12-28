@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Trash2, Plus, Minus, ChevronRight, X, ShoppingBag, Loader2 } from 'lucide-react';
 import IngredientIcon from '../ui/IngredientIcon';
 import ProductImageFallback from '../ui/ProductImageFallback';
-import { getCartItemUnitPrice, getCartTotal } from '../../utils/cartTotals';
+import { getCartItemUnitPrice, getCartTotal, getCartItemDiscount, getCartItemListUnitPrice } from '../../utils/cartTotals';
 
 const fmt = (n) => n.toLocaleString('es-CL');
 
@@ -124,7 +124,12 @@ const CartSummary = ({ cartItems, onUpdateQty, onRemove, onEditItem, onCheckout,
                         +
                       </button>
                     </div>
-                    <span className="font-bold text-gray-900 text-sm">${fmt(lineTotal)}</span>
+                    <span className="font-bold text-gray-900 text-sm">
+                      {getCartItemDiscount(item) > 0 && (
+                        <span className="mr-1.5 font-medium text-gray-400 line-through">${fmt(getCartItemListUnitPrice(item) * item.quantity)}</span>
+                      )}
+                      ${fmt(lineTotal)}
+                    </span>
                   </div>
                 </div>
               </div>

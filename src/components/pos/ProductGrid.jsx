@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { discountedPrice } from '../../utils/cartDiscounts';
 import { Search, Keyboard as KeyboardIcon, X, Menu, ChefHat, ChevronLeft, ChevronRight, ChevronDown, Calculator } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useKitchenOrders } from '../../hooks/useKitchenOrders';
@@ -146,6 +147,7 @@ const ProductGrid = ({
           return price < min ? price : min;
         }, Infinity)
       : product.price;
+    const { price: shownPrice, originalPrice } = discountedPrice(product, displayPrice, 'pos');
 
     return (
       <button
@@ -194,7 +196,8 @@ const ProductGrid = ({
         <div className="absolute inset-x-0 bottom-0 p-3 text-white text-left z-10">
           <p className="font-semibold text-sm leading-tight line-clamp-2">{product.name}</p>
           <p className="text-xs mt-0.5 opacity-90 font-medium">
-            {hasVariants ? 'Desde ' : ''}${Math.round(displayPrice).toLocaleString('es-CL')}
+            {hasVariants ? 'Desde ' : ''}${shownPrice.toLocaleString('es-CL')}
+            {originalPrice ? <span className="ml-1.5 line-through opacity-70">${originalPrice.toLocaleString('es-CL')}</span> : null}
           </p>
         </div>
       </button>

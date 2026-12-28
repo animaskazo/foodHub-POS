@@ -1,4 +1,6 @@
 import { supabase } from '../lib/supabase';
+import { discountPayload, DISCOUNT_COLUMNS } from '../utils/discounts';
+import { catalogDiscountFields } from '../utils/cartDiscounts';
 
 export const parseBundleLimits = (description) => {
   if (!description) return { cleanDescription: '', bundleMinTotal: null, bundleMaxTotal: null };
@@ -187,10 +189,13 @@ export const getProducts = async (organizationId, filters = {}) => {
       stock_quantity,
       track_inventory,
       low_stock_threshold,
+      ${DISCOUNT_COLUMNS},
       product_categories (
         categories (
           id,
-          name
+          name,
+          is_active,
+          ${DISCOUNT_COLUMNS}
         )
       ),
       product_images (
@@ -319,6 +324,7 @@ export const getProducts = async (organizationId, filters = {}) => {
       trackInventory: product.track_inventory === true,
       lowStockThreshold: product.low_stock_threshold ?? null,
       variants: variantGroup?.variant_options || [],
+      ...catalogDiscountFields(product),
       ingredients: product.product_ingredients?.map(pi => {
         if (!pi.ingredients) return null;
         return {
@@ -397,7 +403,8 @@ export const createCategory = async (organizationId, categoryData) => {
         show_online: categoryData.show_online !== false,
         show_in_whatsapp: categoryData.show_in_whatsapp !== false,
         image_url: categoryData.imageUrl || null,
-        sort_order: nextSortOrder
+        sort_order: nextSortOrder,
+        ...(categoryData.discount ? discountPayload(categoryData.discount) : {})
       }
     ])
     .select();
@@ -462,6 +469,7 @@ export const createProduct = async (organizationId, productData) => {
         low_stock_threshold: productData.lowStockThreshold !== undefined && productData.lowStockThreshold !== null && productData.lowStockThreshold !== ''
           ? Number(productData.lowStockThreshold)
           : null,
+        ...(productData.discount ? discountPayload(productData.discount) : {}),
       }
     ])
     .select()
@@ -608,7 +616,8 @@ export const updateCategory = async (id, categoryData) => {
       show_in_pos: categoryData.show_in_pos !== false,
       show_online: categoryData.show_online !== false,
       show_in_whatsapp: categoryData.show_in_whatsapp !== false,
-      image_url: categoryData.imageUrl || null
+      image_url: categoryData.imageUrl || null,
+      ...(categoryData.discount ? discountPayload(categoryData.discount) : {})
     })
     .eq('id', id)
     .select();
@@ -762,6 +771,10 @@ export const updateProduct = async (id, productData) => {
 
   if (productData.isFeatured !== undefined) {
     updatePayload.is_featured = productData.isFeatured;
+  }
+
+  if (productData.discount) {
+    Object.assign(updatePayload, discountPayload(productData.discount));
   }
 
   if (productData.trackInventory !== undefined) {

@@ -18,7 +18,8 @@ import { sendEmail } from '../services/emailService';
 import { supabase } from '../lib/supabase';
 import { getTenantSlug } from '../utils/tenant';
 import { EcommerceSkeleton } from '../components/ui/Skeleton';
-import { getCartTotal } from '../utils/cartTotals';
+import { getCartTotal, getCartItemUnitPrice } from '../utils/cartTotals';
+import { priceCartItems } from '../utils/cartDiscounts';
 import { isAllowedScheduledDate } from '../utils/scheduling';
 
 const OrderView = () => {
@@ -45,15 +46,18 @@ const OrderView = () => {
   const [isOpen, setIsOpen] = useState(true);
 
   // Cart
-  const [cartItems, setCartItems] = useState(() => {
+  // El carrito pasa siempre por priceCartItems: aplica los descuentos de producto/categoría de la tienda.
+  const [cartItems, setCartItemsRaw] = useState(() => {
     try {
       const saved = localStorage.getItem(`cart_${slug}`);
-      if (saved) return JSON.parse(saved);
+      if (saved) return priceCartItems(JSON.parse(saved), 'online');
     } catch (e) {
       console.error('Error loading cart:', e);
     }
     return [];
   });
+  const setCartItems = useCallback(update => setCartItemsRaw(prev =>
+    priceCartItems(typeof update === 'function' ? update(prev) : update, 'online')), []);
   const [editingCartItem, setEditingCartItem] = useState(null);
 
   useEffect(() => {
@@ -324,7 +328,7 @@ const OrderView = () => {
                 const items = pendingCart.map(item => ({
                   product_name: item.name + (item.variant ? ` (${item.variant.name})` : ''),
                   quantity: item.quantity,
-                  total_price: item.price * item.quantity,
+                  total_price: getCartItemUnitPrice(item) * item.quantity,
                   image_url: item.image || item.image_url || item.imageUrl || null,
                 }));
                 sendEmail({
@@ -866,7 +870,7 @@ const OrderView = () => {
           product_name: item.name + (item.variant ? ` (${item.variant.name})` : ''),
           description: item.description || item.product?.description || null,
           quantity: item.quantity,
-          total_price: item.price * item.quantity,
+          total_price: getCartItemUnitPrice(item) * item.quantity,
           image_url: item.image || item.image_url || item.imageUrl || null,
         }))
         sendEmail({

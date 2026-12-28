@@ -108,7 +108,9 @@ export const calculateDiscount = (coupon, cartTotal) => {
   return Math.min(total, Math.max(0, Math.round(Number(coupon.value) || 0)));
 };
 
-export const applyCouponCode = async (code, organizationId, cartTotal) => {
+// eligibleTotal: parte del carrito sin descuento de producto/categoría (el cupón no se combina con ellos).
+// Si se omite, el cupón aplica sobre todo el carrito.
+export const applyCouponCode = async (code, organizationId, cartTotal, eligibleTotal = cartTotal) => {
   const normalized = normalizeCode(code);
   if (!normalized) return { valid: false, error: 'Ingresa un código.' };
   const { data: coupon, error } = await supabase
@@ -121,8 +123,11 @@ export const applyCouponCode = async (code, organizationId, cartTotal) => {
 
   const validation = validateCoupon(coupon, cartTotal);
   if (!validation.valid) return validation;
+  if (!(eligibleTotal > 0)) {
+    return { valid: false, error: 'Este cupón no aplica a productos con descuento.' };
+  }
 
-  const discount = calculateDiscount(coupon, cartTotal);
+  const discount = calculateDiscount(coupon, eligibleTotal);
   return { valid: true, coupon, discount, error: null };
 };
 

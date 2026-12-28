@@ -1,4 +1,6 @@
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
+import DiscountSection from '../components/catalog/DiscountSection';
+import { discountFormOf, emptyDiscountForm, validateDiscountForm } from '../utils/discounts';
 import {
   Film,
   X,
@@ -87,6 +89,7 @@ const CreateProductView = () => {
   const [trackStock, setTrackStock] = useState(false);
   const [stockQuantity, setStockQuantity] = useState('');
   const [hasChanges, setHasChanges] = useState(false);
+  const [discount, setDiscount] = useState(emptyDiscountForm);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isUploadingVideo, setIsUploadingVideo] = useState(false);
   const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
@@ -165,6 +168,7 @@ const CreateProductView = () => {
             status: (product.status === 'Disponible' || product.status === 'available') ? 'available' : 'unavailable',
             isFeatured: product.isFeatured || false,
           }));
+          setDiscount(discountFormOf(product));
           const hasDirectStock = (product.track_inventory ?? product.trackInventory) === true;
           setTrackStock(hasDirectStock);
           const sq = product.stock_quantity ?? product.stockQuantity;
@@ -343,6 +347,11 @@ const CreateProductView = () => {
       alert("El nombre y el precio son obligatorios");
       return;
     }
+    const discountProblem = validateDiscountForm(discount);
+    if (discountProblem) {
+      toast.error(`Descuento: ${discountProblem}`);
+      return;
+    }
 
     try {
       setIsSaving(true);
@@ -392,6 +401,7 @@ const CreateProductView = () => {
         imageUrl: formData.imageUrl,
         videoUrl: formData.videoUrl || null,
         isFeatured: formData.isFeatured,
+        discount,
         variants: finalVariants,
         baseIngredients: baseIngredients,
         extraIngredients: extraIngredients,
@@ -1490,6 +1500,10 @@ const CreateProductView = () => {
                   </Select>
                 </div>
               </div>
+
+              {/* Descuento */}
+              <DiscountSection scope="product" value={discount} basePrice={formData.price}
+                onChange={next => { setDiscount(next); setHasChanges(true); }} />
 
               {/* Sucursales y canales */}
               <div>

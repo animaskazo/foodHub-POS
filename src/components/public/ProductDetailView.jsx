@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { unitDiscountFor } from '../../utils/cartDiscounts';
 import { ArrowLeft, Plus, Minus, Info } from 'lucide-react';
 import IngredientIcon from '../ui/IngredientIcon';
 import ProductImageFallback from '../ui/ProductImageFallback';
@@ -200,6 +201,8 @@ const ProductDetailView = ({ product, onAdd, onBack, initialVariant = null, init
   };
 
   const finalGross = isBundle ? calculateBundleTotalGross() : totalGross;
+  // Descuento de producto/categoría por unidad (precio con variante; los extras van completos).
+  const unitDiscount = unitDiscountFor(product, actualBasePrice, 'online');
 
   useEffect(() => {
     // Prevent body scroll
@@ -719,7 +722,10 @@ const ProductDetailView = ({ product, onAdd, onBack, initialVariant = null, init
               {!isOutOfStock && !orderingBlocked && (
                 <>
                   <span className="mx-1.5 opacity-40">·</span>
-                  <span className="text-lg">${(finalGross * quantity).toLocaleString('es-CL')}</span>
+                  <span className="text-lg">
+                    {unitDiscount ? <span className="mr-2 text-sm font-medium line-through opacity-60">${(finalGross * quantity).toLocaleString('es-CL')}</span> : null}
+                    ${(Math.max(0, finalGross - unitDiscount) * quantity).toLocaleString('es-CL')}
+                  </span>
                 </>
               )}
             </button>

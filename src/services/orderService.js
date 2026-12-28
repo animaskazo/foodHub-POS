@@ -3,6 +3,7 @@ import { checkInventoryStock, deductInventoryForOrder } from './inventoryService
 import { isCustomCartItem, orderItemTypeFields } from '../utils/customAmount';
 import { upsertCustomerForOrder } from './customerService';
 import { getCartItemUnitPrice, getBundleOptionUnitPrice } from '../utils/cartTotals';
+import { orderItemDiscountColumns } from '../utils/cartDiscounts';
 
 // Una orden sigue "abierta" para el POS mientras su estado esté en esta lista.
 export const OPEN_ORDER_STATUSES = ['pending', 'confirmed', 'preparing', 'ready'];
@@ -111,6 +112,7 @@ export const createOrder = async (cartItems, paymentMethod, orderType, total, su
           quantity: item.quantity,
           unit_price: lineUnitPrice,
           total_price: lineUnitPrice * item.quantity,
+          ...orderItemDiscountColumns(item),
         })
         .select()
         .single();
@@ -694,6 +696,7 @@ export const appendItemsToOrder = async (orderId, newCartItems, additionalTotal,
           quantity: item.quantity,
           unit_price: lineUnitPrice,
           total_price: lineUnitPrice * item.quantity,
+          ...orderItemDiscountColumns(item),
         })
         .select()
         .single();
