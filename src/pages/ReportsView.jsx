@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { summarizeDiscounts } from '../utils/discountReport'
 import { SectionLoader } from '@/components/ui/Spinner'
 import { IconButton } from '@/components/ui/IconButton';
 import React, { useState, useEffect, useMemo, useRef } from 'react'
@@ -117,7 +118,7 @@ const ReportsView = () => {
       try {
         const [sr, or] = await Promise.all([
           supabase.from('shifts').select('*').eq('organization_id', organization.id).gte('start_time', queryStart.toISOString()).lte('start_time', e.toISOString()).order('start_time', { ascending: false }),
-          supabase.from('orders').select('id, order_number, order_type, delivery_type, status, total, delivery_fee, created_at, payments ( method, amount, status ), order_items ( product_id, product_name, quantity, unit_price, parent_item_id, item_type )').eq('organization_id', organization.id).gte('created_at', queryStart.toISOString()).lte('created_at', e.toISOString()).order('created_at', { ascending: false }),
+          supabase.from('orders').select('id, order_number, order_type, delivery_type, status, total, delivery_fee, discount_amount, created_at, payments ( method, amount, status ), order_items ( product_id, product_name, quantity, unit_price, parent_item_id, item_type, discount_amount, discount_source )').eq('organization_id', organization.id).gte('created_at', queryStart.toISOString()).lte('created_at', e.toISOString()).order('created_at', { ascending: false }),
         ])
         if (sr.error) throw sr.error
         if (or.error) throw or.error
@@ -234,6 +235,8 @@ const ReportsView = () => {
   const mOrd = validOrders.length
   const mFees = validOrders.reduce((s, o) => s + Number(o.delivery_fee || 0), 0)
   const mNetRev = mRev - mFees
+  // Descuentos del mes: ofertas (en los productos) y cupones (en el pedido).
+  const discountSummary = useMemo(() => summarizeDiscounts(validOrders), [validOrders])
 
   // Utilidad del mes: ventas pagadas − gastos (fijos + variables, con recurrentes expandidos)
   const expenseSummary = useMemo(() => summarizeExpenses(monthExpenses), [monthExpenses])
@@ -355,6 +358,13 @@ const ReportsView = () => {
       productosMasVendidosMes: topProducts.map(p => ({ producto: p.name, cantidadVendida: p.qty, ingresosGenerados: p.revenue })),
       metodosDePago: paymentDonutData.map(p => ({ metodo: p.label, montoTotal: p.value })),
       ticketPorCanal: ticketByChannel.map(c => ({ canal: c.label, ordenes: c.count, ticketPromedio: c.avg })),
+      descuentosMes: {
+        enOfertas: discountSummary.products,
+        enCupones: discountSummary.coupons,
+        total: discountSummary.total,
+        ordenesConDescuento: discountSummary.ordersWithDiscount,
+        productosConMasDescuento: discountSummary.topProducts.map(p => ({ producto: p.name, unidades: p.qty, descuento: p.discount })),
+      },
       resumenDiarioDelMes: days.map(d => {
         const { rev, cnt, avg } = calcDay(d.orders);
         return { fecha: d.date, ventas: rev, ordenes: cnt, ticketPromedio: avg };
@@ -369,7 +379,7 @@ const ReportsView = () => {
         ventasAnoAnterior: annual.previous[idx]?.sales || 0
       })) : []
     };
-  }, [cm, cy, mRev, mOrd, mNetRev, mFees, mExpTotal, mExpFixed, mExpVariable, mProfit, mMargin, expenseSummary, cancellationRate, cancelledCount, peakHour, topProducts, paymentDonutData, ticketByChannel, days, ultimos90Dias, annual, annualExpenseMonths]);
+  }, [cm, cy, mRev, mOrd, mNetRev, mFees, mExpTotal, mExpFixed, mExpVariable, mProfit, mMargin, expenseSummary, cancellationRate, cancelledCount, peakHour, topProducts, paymentDonutData, ticketByChannel, discountSummary, days, ultimos90Dias, annual, annualExpenseMonths]);
 
   const annualStats = useMemo(() => {
     if (!annual) return null
@@ -813,6 +823,41 @@ const ReportsView = () => {
                       labelEvery={5}
                     />
                   </div>
+
+                  {/* Descuentos del mes: cuánto se dejó de cobrar y en qué */}
+                  {discountSummary.total > 0 && (
+                    <div className="bg-white rounded-2xl border border-gray-200/80 p-5 sm:p-6">
+                      <div className="flex items-baseline justify-between gap-2 mb-4">
+                        <div>
+                          <h3 className="text-sm font-semibold text-gray-900">Descuentos del mes</h3>
+                          <p className="text-xs text-gray-500 mt-0.5">
+                            {discountSummary.ordersWithDiscount} {discountSummary.ordersWithDiscount === 1 ? 'orden' : 'órdenes'} con descuento · {mRev + discountSummary.total > 0 ? ((discountSummary.total / (mRev + discountSummary.total)) * 100).toFixed(1) : '0.0'}% de lo que se habría cobrado.
+                          </p>
+                        </div>
+                        <span className="text-sm font-bold text-gray-900 tabular-nums shrink-0">{fmt(discountSummary.total)}</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <div className="text-xl font-bold text-gray-900 tabular-nums">{fmt(discountSummary.products)}</div>
+                          <div className="text-xs text-gray-500 mt-0.5">En ofertas de productos</div>
+                        </div>
+                        <div>
+                          <div className="text-xl font-bold text-gray-900 tabular-nums">{fmt(discountSummary.coupons)}</div>
+                          <div className="text-xs text-gray-500 mt-0.5">En cupones</div>
+                        </div>
+                      </div>
+                      {discountSummary.topProducts.length > 0 && (
+                        <ul className="mt-4 pt-3 border-t border-gray-100 divide-y divide-gray-50">
+                          {discountSummary.topProducts.map(p => (
+                            <li key={p.name} className="flex items-center justify-between gap-3 py-2 text-sm">
+                              <span className="min-w-0 truncate text-gray-700">{p.name} <span className="text-gray-400">· {p.qty} {p.qty === 1 ? 'unidad' : 'unidades'}</span></span>
+                              <span className="shrink-0 font-semibold text-gray-900 tabular-nums">{fmt(p.discount)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
 
                   {/* En qué se fue — gastos por categoría en barras */}
                   <div className="bg-white rounded-2xl border border-gray-200/80 p-5 sm:p-6">

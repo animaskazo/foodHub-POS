@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { lineOriginalTotal, orderProductDiscount } from '../../utils/discountReport';
 import { AlertTriangle, CreditCard, Timer, User, Van, PaperBag, CalendarClock, ShoppingBag, CheckCircle2, Printer, XCircle, Info, Loader2, MapPin, ExternalLink } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -323,8 +324,14 @@ const OrderDetailModal = ({
                               <p className="text-xs text-gray-500 mt-0.5">${fmt(Math.round(item.unit_price))} c/u</p>
                             </div>
                           </div>
-                          <span className="font-semibold text-gray-900 text-sm">
-                            ${fmt(Math.round(item.unit_price) * item.quantity)}
+                          <span className="text-right text-sm tabular-nums">
+                            {lineOriginalTotal(item) && (
+                              <span className="block text-xs text-gray-400 line-through"><span className="sr-only">Antes </span>${fmt(lineOriginalTotal(item))}</span>
+                            )}
+                            <span className="font-semibold text-gray-900">${fmt(Math.round(item.unit_price) * item.quantity)}</span>
+                            {lineOriginalTotal(item) && (
+                              <span className="block text-[11px] font-medium text-green-600">{item.discount_source === 'category' ? 'Oferta de categoría' : 'Oferta'}</span>
+                            )}
                           </span>
                         </div>
 
@@ -365,6 +372,12 @@ const OrderDetailModal = ({
                 <span>Subtotal</span>
                 <span>${fmt(order.subtotal || 0)}</span>
               </div>
+              {orderProductDiscount(order) > 0 && (
+                <div className="flex justify-between text-green-600">
+                  <span>Ofertas (ya aplicadas en los productos)</span>
+                  <span>${fmt(orderProductDiscount(order))}</span>
+                </div>
+              )}
               {Number(order.discount_amount) > 0 && (
                 <div className="flex justify-between text-green-600">
                   <span>Descuento (cupón)</span>

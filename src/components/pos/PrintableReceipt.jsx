@@ -1,4 +1,5 @@
 import React from 'react';
+import { lineOriginalTotal, orderProductDiscount } from '../../utils/discountReport';
 import { QRCodeCanvas } from 'qrcode.react';
 import { fmt, getPaymentMethod } from '../../utils/orderUtils';
 
@@ -125,7 +126,10 @@ const PrintableReceipt = React.forwardRef(({ order, organization }, ref) => {
                           </div>
                         ))}
                       </td>
-                      <td className="text-right align-top font-medium">${fmt(Math.round(item.unit_price) * item.quantity)}</td>
+                      <td className="text-right align-top font-medium">
+                        ${fmt(Math.round(item.unit_price) * item.quantity)}
+                        {lineOriginalTotal(item) && <div className="text-xs font-normal">antes ${fmt(lineOriginalTotal(item))}</div>}
+                      </td>
                     </tr>
                   </React.Fragment>
                 );
@@ -140,9 +144,15 @@ const PrintableReceipt = React.forwardRef(({ order, organization }, ref) => {
             <span>Subtotal</span>
             <span>${fmt(order.total - (order.delivery_fee || 0) + (order.discount_amount || 0))}</span>
           </div>
+          {orderProductDiscount(order) > 0 && (
+            <div className="flex justify-between mb-1">
+              <span>Ahorro en ofertas (incluido)</span>
+              <span>${fmt(orderProductDiscount(order))}</span>
+            </div>
+          )}
           {order.discount_amount > 0 && (
             <div className="flex justify-between mb-1 text-green-600">
-              <span>Descuento</span>
+              <span>Cupón</span>
               <span>-${fmt(order.discount_amount)}</span>
             </div>
           )}
