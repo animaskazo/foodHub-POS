@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0"
+import { emailLine, emailMoney, emailSummary } from '../_shared/emailAmounts.js'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -366,9 +367,8 @@ serve(async (req) => {
       const totalFormatted = data.total
         ? `$${Number(data.total).toLocaleString('es-CL')}`
         : ''
-      const subtotalFormatted = data.subtotal
-        ? `$${Number(data.subtotal).toLocaleString('es-CL')}`
-        : `$${Number(data.total - (data.delivery_fee || 0)).toLocaleString('es-CL')}`
+      const summary = emailSummary(data)
+      const subtotalFormatted = emailMoney(summary.subtotal)
       const deliveryFeeFormatted = data.delivery_fee
         ? `$${Number(data.delivery_fee).toLocaleString('es-CL')}`
         : 'Gratis'
@@ -397,8 +397,10 @@ serve(async (req) => {
       })() : ''
 
       const itemsHtml = (data.items || []).map((item: any) => {
-        const itemTotal = item.total_price
-          ? `$${Number(item.total_price).toLocaleString('es-CL')}`
+        const line = emailLine(item)
+        const itemTotal = item.total_price != null ? emailMoney(line.total) : ''
+        const itemBefore = line.original
+          ? `<span style="display: block; font-size: 12px; color: #9a9a9a; text-decoration: line-through; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">${emailMoney(line.original)}</span>`
           : ''
         const desc = item.description || item.product_description || item.products?.description || null
         const subParts: string[] = []
@@ -425,7 +427,7 @@ serve(async (req) => {
                 ${subText ? `<p style="margin: 0; font-size: 13px; color: #888888; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">${subText}</p>` : ''}
               </td>
               <td width="90" valign="top" align="right" style="padding: 14px 0; border-bottom: 1px solid #f0f0f0; white-space: nowrap;">
-                <span style="font-size: 15px; color: #111111; font-weight: 600; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">${itemTotal}</span>
+                ${itemBefore}<span style="font-size: 15px; color: #111111; font-weight: 600; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">${itemTotal}</span>
               </td>
             </tr>
           </table>`
@@ -526,6 +528,15 @@ serve(async (req) => {
                   <td style="font-size: 15px; color: #333333; padding: 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">Subtotal</td>
                   <td align="right" style="font-size: 15px; color: #333333; font-weight: 500; padding: 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">${subtotalFormatted}</td>
                 </tr>
+                ${summary.savings > 0 ? `
+                <tr>
+                  <td colspan="2" style="font-size: 13px; color: #16a34a; padding: 0 0 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">Ahorraste ${emailMoney(summary.savings)} con productos en oferta.</td>
+                </tr>` : ''}
+                ${summary.coupon > 0 ? `
+                <tr>
+                  <td style="font-size: 15px; color: #16a34a; padding: 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">Cupón</td>
+                  <td align="right" style="font-size: 15px; color: #16a34a; font-weight: 500; padding: 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">−${emailMoney(summary.coupon)}</td>
+                </tr>` : ''}
                 <tr>
                   <td style="font-size: 15px; color: #333333; padding: 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">Envío</td>
                   <td align="right" style="font-size: 15px; color: #333333; font-weight: 500; padding: 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">${isDelivery && data.delivery_fee ? deliveryFeeFormatted : '$0'}</td>
@@ -577,9 +588,8 @@ serve(async (req) => {
       const totalFormatted2 = data.total
         ? `$${Number(data.total).toLocaleString('es-CL')}`
         : ''
-      const subtotalFormatted2 = data.subtotal
-        ? `$${Number(data.subtotal).toLocaleString('es-CL')}`
-        : `$${Number(data.total - (data.delivery_fee || 0)).toLocaleString('es-CL')}`
+      const summary = emailSummary(data)
+      const subtotalFormatted2 = emailMoney(summary.subtotal)
       const deliveryFeeFormatted2 = data.delivery_fee
         ? `$${Number(data.delivery_fee).toLocaleString('es-CL')}`
         : 'Gratis'
@@ -637,8 +647,10 @@ serve(async (req) => {
       })() : ''
 
       const itemsHtml2 = (data.items || []).map((item: any) => {
-        const itemTotal = item.total_price
-          ? `$${Number(item.total_price).toLocaleString('es-CL')}`
+        const line = emailLine(item)
+        const itemTotal = item.total_price != null ? emailMoney(line.total) : ''
+        const itemBefore = line.original
+          ? `<span style="display: block; font-size: 12px; color: #9a9a9a; text-decoration: line-through; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">${emailMoney(line.original)}</span>`
           : ''
         const desc2 = item.description || item.product_description || item.products?.description || null
         const subParts2: string[] = []
@@ -665,7 +677,7 @@ serve(async (req) => {
                 ${subText2 ? `<p style="margin: 0; font-size: 13px; color: #888888; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">${subText2}</p>` : ''}
               </td>
               <td width="90" valign="top" align="right" style="padding: 14px 0; border-bottom: 1px solid #f0f0f0; white-space: nowrap;">
-                <span style="font-size: 15px; color: #111111; font-weight: 600; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">${itemTotal}</span>
+                ${itemBefore}<span style="font-size: 15px; color: #111111; font-weight: 600; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">${itemTotal}</span>
               </td>
             </tr>
           </table>`
@@ -766,12 +778,15 @@ serve(async (req) => {
                   <td style="font-size: 15px; color: #333333; padding: 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">Subtotal</td>
                   <td align="right" style="font-size: 15px; color: #333333; font-weight: 500; padding: 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">${subtotalFormatted2}</td>
                 </tr>
-                ${data.discount_amount > 0 ? `
+                ${summary.savings > 0 ? `
                 <tr>
-                  <td style="font-size: 15px; color: #16a34a; padding: 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">Descuento</td>
-                  <td align="right" style="font-size: 15px; color: #16a34a; font-weight: 500; padding: 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">-$${Number(data.discount_amount || 0).toLocaleString('es-CL')}</td>
-                </tr>
-                ` : ''}
+                  <td colspan="2" style="font-size: 13px; color: #16a34a; padding: 0 0 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">Ahorraste ${emailMoney(summary.savings)} con productos en oferta.</td>
+                </tr>` : ''}
+                ${summary.coupon > 0 ? `
+                <tr>
+                  <td style="font-size: 15px; color: #16a34a; padding: 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">Cupón</td>
+                  <td align="right" style="font-size: 15px; color: #16a34a; font-weight: 500; padding: 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">−${emailMoney(summary.coupon)}</td>
+                </tr>` : ''}
                 <tr>
                   <td style="font-size: 15px; color: #333333; padding: 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">Envío</td>
                   <td align="right" style="font-size: 15px; color: #333333; font-weight: 500; padding: 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">${isDelivery2 && data.delivery_fee ? deliveryFeeFormatted2 : '$0'}</td>
@@ -919,9 +934,8 @@ serve(async (req) => {
       const totalFormatted = data.total
         ? `$${Number(data.total).toLocaleString('es-CL')}`
         : ''
-      const subtotalFormatted = data.subtotal
-        ? `$${Number(data.subtotal).toLocaleString('es-CL')}`
-        : ''
+      const summary = emailSummary(data)
+      const subtotalFormatted = emailMoney(summary.subtotal)
       const deliveryFeeFormatted = data.delivery_fee && data.delivery_fee > 0
         ? `$${Number(data.delivery_fee).toLocaleString('es-CL')}`
         : 'Sin costo'
@@ -937,8 +951,10 @@ serve(async (req) => {
       const paymentLabel = paymentMethodMap[data.payment_method] || data.payment_method || 'Por definir'
 
       const itemsHtml = (data.items || []).map((item: any) => {
-        const itemTotal = item.total_price
-          ? `$${Number(item.total_price).toLocaleString('es-CL')}`
+        const line = emailLine(item)
+        const itemTotal = item.total_price != null ? emailMoney(line.total) : ''
+        const itemBefore = line.original
+          ? `<span style="display: block; font-size: 12px; color: #9a9a9a; text-decoration: line-through; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">${emailMoney(line.original)}</span>`
           : ''
         const subParts: string[] = []
         if (Array.isArray(item.order_item_variants)) {
@@ -956,7 +972,7 @@ serve(async (req) => {
                 ${subText ? `<p style="margin: 0; font-size: 12px; color: #888888; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">${subText}</p>` : ''}
               </td>
               <td width="90" valign="top" align="right" style="padding: 12px 0; border-bottom: 1px solid #f0f0f0; white-space: nowrap;">
-                <span style="font-size: 14px; color: #111111; font-weight: 600; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">${itemTotal}</span>
+                ${itemBefore}<span style="font-size: 14px; color: #111111; font-weight: 600; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">${itemTotal}</span>
               </td>
             </tr>
           </table>`
@@ -1068,12 +1084,15 @@ serve(async (req) => {
                   <td style="font-size: 15px; color: #333333; padding: 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">Subtotal</td>
                   <td align="right" style="font-size: 15px; color: #333333; font-weight: 500; padding: 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">${subtotalFormatted}</td>
                 </tr>
-                ${data.discount_amount > 0 ? `
+                ${summary.savings > 0 ? `
                 <tr>
-                  <td style="font-size: 15px; color: #16a34a; padding: 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">Descuento</td>
-                  <td align="right" style="font-size: 15px; color: #16a34a; font-weight: 500; padding: 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">-$${Number(data.discount_amount || 0).toLocaleString('es-CL')}</td>
-                </tr>
-                ` : ''}
+                  <td colspan="2" style="font-size: 13px; color: #16a34a; padding: 0 0 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">Incluye ${emailMoney(summary.savings)} de descuento en productos.</td>
+                </tr>` : ''}
+                ${summary.coupon > 0 ? `
+                <tr>
+                  <td style="font-size: 15px; color: #16a34a; padding: 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">Cupón</td>
+                  <td align="right" style="font-size: 15px; color: #16a34a; font-weight: 500; padding: 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">−${emailMoney(summary.coupon)}</td>
+                </tr>` : ''}
                 <tr>
                   <td style="font-size: 15px; color: #333333; padding: 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">Envío</td>
                   <td align="right" style="font-size: 15px; color: #333333; font-weight: 500; padding: 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">${isDelivery && data.delivery_fee ? deliveryFeeFormatted : '$0'}</td>

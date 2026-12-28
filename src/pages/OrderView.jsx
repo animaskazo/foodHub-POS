@@ -18,7 +18,7 @@ import { sendEmail } from '../services/emailService';
 import { supabase } from '../lib/supabase';
 import { getTenantSlug } from '../utils/tenant';
 import { EcommerceSkeleton } from '../components/ui/Skeleton';
-import { getCartTotal, getCartItemUnitPrice } from '../utils/cartTotals';
+import { getCartTotal, getCartItemUnitPrice, getCartItemListUnitPrice } from '../utils/cartTotals';
 import { priceCartItems } from '../utils/cartDiscounts';
 import { isAllowedScheduledDate } from '../utils/scheduling';
 
@@ -329,6 +329,7 @@ const OrderView = () => {
                   product_name: item.name + (item.variant ? ` (${item.variant.name})` : ''),
                   quantity: item.quantity,
                   total_price: getCartItemUnitPrice(item) * item.quantity,
+                  original_total_price: getCartItemListUnitPrice(item) * item.quantity,
                   image_url: item.image || item.image_url || item.imageUrl || null,
                 }));
                 sendEmail({
@@ -871,6 +872,7 @@ const OrderView = () => {
           description: item.description || item.product?.description || null,
           quantity: item.quantity,
           total_price: getCartItemUnitPrice(item) * item.quantity,
+          original_total_price: getCartItemListUnitPrice(item) * item.quantity,
           image_url: item.image || item.image_url || item.imageUrl || null,
         }))
         sendEmail({

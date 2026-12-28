@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { priceCartItems, discountedPrice, orderItemDiscountColumns, couponLines, catalogDiscountFields } from '../src/utils/cartDiscounts.js';
+import { priceCartItems, discountedPrice, orderItemDiscountColumns, couponLines, catalogDiscountFields, offerPercent, cartSavings, orderSavings } from '../src/utils/cartDiscounts.js';
 import { getCartItemUnitPrice, getCartTotal, getCartItemListUnitPrice } from '../src/utils/cartTotals.js';
 import { couponEligibleTotal } from '../src/utils/discounts.js';
 
@@ -52,4 +52,12 @@ test('registro en order_items y base del cupón', () => {
   assert.deepEqual(orderItemDiscountColumns(discounted), { original_unit_price: 10000, discount_amount: 3000, discount_source: 'product' });
   assert.deepEqual(orderItemDiscountColumns(normal), { original_unit_price: null, discount_amount: 0, discount_source: null });
   assert.equal(couponEligibleTotal(couponLines([discounted, normal])), 4000);
+});
+
+test('etiqueta de oferta y ahorro para el cliente', () => {
+  assert.equal(offerPercent(9600, 12000), 20);
+  assert.equal(offerPercent(4500, 4990), 9); // 9,8 % se muestra como 9 %: nunca exagera
+  assert.equal(offerPercent(5000, null), 0);
+  assert.equal(cartSavings([{ price: 10000, quantity: 2, discountUnit: 2000 }, { price: 3000, quantity: 1 }]), 4000);
+  assert.equal(orderSavings([{ id: 'a', discount_amount: 4000 }, { parent_item_id: 'a', discount_amount: 999 }, { discount_amount: null }]), 4000);
 });

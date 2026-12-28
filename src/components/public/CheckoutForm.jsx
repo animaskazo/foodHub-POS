@@ -12,6 +12,7 @@ import CheckoutTermsNotice from './CheckoutTermsNotice';
 import { buildScheduleDays, isAllowedScheduledDate } from '../../utils/scheduling';
 import { calculateDiscount } from '../../services/couponService';
 import { couponEligibleTotal } from '../../utils/discounts';
+import { cartSavings as cartSavingsOf } from '../../utils/cartDiscounts';
 import { couponLines } from '../../utils/cartDiscounts';
 
 const InputField = ({ icon: Icon, label, isLoading, rightElement, ...props }) => (
@@ -478,6 +479,7 @@ const CheckoutForm = ({ onSubmit, isSubmitting, totalAmount, acceptsOnlinePaymen
     ? calculateDiscount(appliedCoupon, couponEligibleTotal(couponLines(cartItems)))
     : 0;
   const finalTotal = totalAmount - discountAmount;
+  const productSavings = cartSavingsOf(cartItems);
 
   const handleSubmit = () => {
     const errs = validate();
@@ -1210,15 +1212,18 @@ if (!forcedMethod && isValidatedAddress && !preFetchedCoords) return;
       <div className="fixed bottom-0 left-0 right-0 z-20 p-4 bg-gradient-to-t from-gray-50 via-gray-50/90 to-transparent pt-8 pointer-events-none">
         <div className="max-w-3xl mx-auto flex flex-col items-center pointer-events-auto space-y-3">
 
-{(isAnyDelivery && (form.deliveryFee > 0 || form.deliveryType === 'uber')) || discountAmount > 0 ? (
+{(isAnyDelivery && (form.deliveryFee > 0 || form.deliveryType === 'uber')) || discountAmount > 0 || productSavings > 0 ? (
             <div className="w-full flex flex-col gap-2 px-4 bg-white/80 backdrop-blur-md py-3 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-gray-100">
               <div className="flex justify-between items-center text-sm font-bold text-gray-700">
                 <span>Subtotal (Productos)</span>
                 <span>${fmt(totalAmount)}</span>
               </div>
+              {productSavings > 0 && (
+                <p className="-mt-1 text-xs font-semibold text-green-600">Incluye ${fmt(productSavings)} de ahorro en productos en oferta</p>
+              )}
               {discountAmount > 0 && (
                 <div className="flex justify-between items-center text-sm font-bold text-green-600">
-                  <span>Descuento ({appliedCoupon.code})</span>
+                  <span>Cupón ({appliedCoupon.code})</span>
                   <span>-${fmt(discountAmount)}</span>
                 </div>
               )}

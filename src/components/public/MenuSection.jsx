@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { discountedPrice } from '../../utils/cartDiscounts';
+import { discountedPrice, offerPercent } from '../../utils/cartDiscounts';
 import { X, Plus, Check, MapPin, ExternalLink, Clock, ChefHat, ShoppingBag } from 'lucide-react';
 import ProductDetailView from './ProductDetailView';
 import ProductMedia from './ProductMedia';
@@ -29,6 +29,7 @@ const ProductCard = ({ product, quantity, cartItemId, onAdd, onAddDirect, onUpda
     return product.price;
   }, [product, hasVariants]);
   const shown = discountedPrice(product, displayPrice, 'online');
+  const percentOff = offerPercent(shown.price, shown.originalPrice);
 
   const handleTap = (e) => {
     if (e) e.stopPropagation();
@@ -44,6 +45,11 @@ const ProductCard = ({ product, quantity, cartItemId, onAdd, onAddDirect, onUpda
     >
       {/* Image */}
       <div className="aspect-square bg-gray-100 relative overflow-hidden shrink-0 rounded-t-2xl isolate">
+        {shown.originalPrice && !isOutOfStock ? (
+          <span className="absolute left-2 top-2 z-10 rounded-full bg-rose-600 px-2 py-0.5 text-xs font-extrabold tabular-nums text-white shadow-sm">
+            {percentOff > 0 ? `−${percentOff}%` : 'Oferta'}
+          </span>
+        ) : null}
         {product.image ? (
           (product.video || product.videoUrl) ? (
             <ProductMedia
@@ -152,12 +158,14 @@ const ProductCard = ({ product, quantity, cartItemId, onAdd, onAddDirect, onUpda
       <div className="p-3 flex flex-col justify-between flex-1">
         <div>
           {/* Price */}
-          <div className="mb-1">
-            <span className="font-extrabold text-gray-900 text-base">
+          <div className="mb-1 flex flex-wrap items-baseline gap-x-1.5">
+            <span className={`font-extrabold text-base tabular-nums ${shown.originalPrice ? 'text-rose-600' : 'text-gray-900'}`}>
               {hasVariants ? 'Desde ' : ''}${fmt(shown.price)}
             </span>
             {shown.originalPrice ? (
-              <span className="ml-1.5 text-sm text-gray-400 line-through">${fmt(shown.originalPrice)}</span>
+              <span className="text-sm tabular-nums text-gray-400 line-through">
+                <span className="sr-only">Antes </span>${fmt(shown.originalPrice)}
+              </span>
             ) : null}
           </div>
 

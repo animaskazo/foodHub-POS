@@ -476,6 +476,7 @@ export const updateOrderStatus = async (orderId, status) => {
           customer_name,
           total,
           subtotal,
+          discount_amount,
           delivery_fee,
           uber_delivery_id,
           uber_tracking_url,
@@ -486,6 +487,8 @@ export const updateOrderStatus = async (orderId, status) => {
             product_name,
             quantity,
             total_price,
+            discount_amount,
+            parent_item_id,
             products (
               product_images ( url )
             )
@@ -547,7 +550,9 @@ export const updateOrderStatus = async (orderId, status) => {
             order_type: order.order_type,
             customer_name: order.customer_name || 'Cliente',
             total: order.total,
-            subtotal: order.total - (order.delivery_fee || 0),
+            // send-email arma el subtotal desde las líneas; el cupón va aparte para que cuadre.
+            subtotal: order.total + (order.discount_amount || 0) - (order.delivery_fee || 0),
+            discount_amount: order.discount_amount || 0,
             delivery_fee: order.delivery_fee,
             payment_method: paymentMethod,
             payment_reference: order.payments?.[0]?.reference_code || null,

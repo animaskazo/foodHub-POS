@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { orderSavings } from '../../utils/cartDiscounts';
 import { Check, CalendarClock, Copy, ExternalLink, MapPin, ChevronRight, X } from 'lucide-react';
 import { FullScreenSpinner } from '@/components/ui/Spinner';
 import { getPublicOrderById } from '../../services/publicOrderService';
@@ -336,7 +337,12 @@ const OrderConfirmation = ({ order, org }) => {
                             <p className="mt-0.5 text-xs text-gray-400">+ {ingredients.map(i => i.ingredient_name).join(', ')}</p>
                           )}
                         </div>
-                        <span className="shrink-0 font-semibold text-gray-900">${fmt(item.total_price)}</span>
+                        <span className="shrink-0 text-right tabular-nums">
+                          {Number(item.discount_amount) > 0 && (
+                            <span className="block text-xs text-gray-400 line-through"><span className="sr-only">Antes </span>${fmt(Number(item.total_price) + Number(item.discount_amount))}</span>
+                          )}
+                          <span className="font-semibold text-gray-900">${fmt(item.total_price)}</span>
+                        </span>
                       </div>
 
                       {childItems.length > 0 && (
@@ -360,9 +366,14 @@ const OrderConfirmation = ({ order, org }) => {
                   );
                 })}
 
+              {orderSavings(dbOrder?.order_items) > 0 && (
+                <p className="border-t border-gray-100 pt-3 text-sm font-semibold text-green-600">
+                  Ahorraste ${fmt(orderSavings(dbOrder?.order_items))} con productos en oferta
+                </p>
+              )}
               {dbOrder?.discount_amount > 0 && (
                 <div className="flex justify-between border-t border-gray-100 pt-3 text-sm">
-                  <span className="font-semibold text-green-600">Descuento</span>
+                  <span className="font-semibold text-green-600">Cupón</span>
                   <span className="font-semibold text-green-600">-${fmt(dbOrder.discount_amount)}</span>
                 </div>
               )}

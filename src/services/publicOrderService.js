@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase';
 import { parseBundleLimits } from './catalogService';
 import { checkInventoryStock, deductInventoryForOrder } from './inventoryService';
 import { findCustomerByPhone, upsertCustomerForOrder } from './customerService';
-import { getCartItemUnitPrice, getBundleOptionUnitPrice, getCartTotal } from '../utils/cartTotals';
+import { getCartItemUnitPrice, getCartItemListUnitPrice, getBundleOptionUnitPrice, getCartTotal } from '../utils/cartTotals';
 import { DISCOUNT_COLUMNS } from '../utils/discounts';
 import { catalogDiscountFields, orderItemDiscountColumns, couponLines } from '../utils/cartDiscounts';
 import { couponEligibleTotal } from '../utils/discounts';
@@ -516,6 +516,7 @@ async function sendBusinessSaleNotification({ order, cartItems, orgData, branchD
       product_name: item.name + (item.variant ? ` (${item.variant.name})` : ''),
       quantity: item.quantity,
       total_price: getCartItemUnitPrice(item) * item.quantity,
+      original_total_price: getCartItemListUnitPrice(item) * item.quantity,
     }));
     await sendEmail({
       type: 'sale_notification',
@@ -583,6 +584,7 @@ export const getPublicOrderById = async (orderId) => {
         quantity,
         unit_price,
         total_price,
+        discount_amount,
         order_item_variants (
           variant_option_name
         ),

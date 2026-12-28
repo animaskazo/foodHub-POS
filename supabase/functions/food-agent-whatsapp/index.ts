@@ -36,6 +36,7 @@ interface CartItem {
   name: string;
   quantity: number;
   unit_price: number;
+  original_unit_price?: number | null; // precio antes del descuento (si está en oferta)
   notes: string;
   variant_option_ids: string[];
 }
@@ -569,13 +570,18 @@ function money(amount: number, currency = "CLP"): string {
 // ── Procesar un mensaje entrante ─────────────────────────────────────────────
 function buildConfirmSummary(session: Session): string {
   const itemLines = session.cart
-    .map((i) => `• ${i.quantity} × ${i.name} (${money(i.unit_price * i.quantity)})`)
+    .map((i) => {
+      const before = i.original_unit_price && i.original_unit_price > i.unit_price ? `~${money(i.original_unit_price * i.quantity)}~ ` : "";
+      return `• ${i.quantity} × ${i.name} (${before}${money(i.unit_price * i.quantity)})`;
+    })
     .join("\n");
+  const savings = session.cart.reduce((s, i) => s + (i.original_unit_price && i.original_unit_price > i.unit_price ? (i.original_unit_price - i.unit_price) * i.quantity : 0), 0);
   const subtotal = session.cart.reduce((s, i) => s + i.unit_price * i.quantity, 0);
   const fee = session.delivery_type === "delivery" && session.delivery_fee ? session.delivery_fee : 0;
   const total = money(subtotal + fee);
 
   let text = `🧾 *Resumen de tu pedido:*\n\n${itemLines}\n\n`;
+  if (savings > 0) text += `Ahorras ${money(savings)} con productos en oferta.\n`;
   if (fee > 0) text += `Subtotal: ${money(subtotal)}\nDespacho: ${money(fee)}\n`;
   else if (session.delivery_type === "delivery") text += `Despacho: *Gratis*\n`;
   text += `*Total: ${total}*\n`;

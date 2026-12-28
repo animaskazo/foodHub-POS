@@ -154,7 +154,12 @@ export default function OrderStatusPanel({ order: initialOrder, org, onClose, on
                         <span className="tabular-nums text-gray-500">{item.quantity}×</span> {item.product_name}
                         {variant && <span className="block text-[12px] text-gray-500">{variant}</span>}
                       </span>
-                      <span className="shrink-0 text-[14px] tabular-nums text-gray-700">{money(item.total_price)}</span>
+                      <span className="shrink-0 text-right text-[14px] tabular-nums text-gray-700">
+                        {Number(item.discount_amount) > 0 && (
+                          <span className="block text-[12px] text-gray-400 line-through"><span className="sr-only">Antes </span>{money(Number(item.total_price) + Number(item.discount_amount))}</span>
+                        )}
+                        {money(item.total_price)}
+                      </span>
                     </li>
                   );
                 })}

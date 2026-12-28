@@ -73,3 +73,20 @@ export function catalogDiscountFields(product) {
     discountBase: Math.round(Number(product.base_price) || 0),
   };
 }
+
+/** Porcentaje de rebaja para la etiqueta de oferta (hacia abajo: nunca exagera el ahorro). */
+export function offerPercent(price, originalPrice) {
+  const original = Math.round(Number(originalPrice) || 0);
+  const final = Math.round(Number(price) || 0);
+  return original > final && original > 0 ? Math.floor(((original - final) / original) * 100) : 0;
+}
+
+/** Ahorro total del carrito por descuentos de producto/categoría. */
+export function cartSavings(items = []) {
+  return items.reduce((sum, item) => sum + getCartItemDiscount(item) * (item.quantity || 1), 0);
+}
+
+/** Ahorro de un pedido guardado (order_items.discount_amount ya es el total de la línea). */
+export function orderSavings(items = []) {
+  return items.filter(item => !item.parent_item_id).reduce((sum, item) => sum + Math.max(0, Math.round(Number(item.discount_amount) || 0)), 0);
+}

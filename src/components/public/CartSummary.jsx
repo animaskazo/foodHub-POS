@@ -3,12 +3,14 @@ import { Trash2, Plus, Minus, ChevronRight, X, ShoppingBag, Loader2 } from 'luci
 import IngredientIcon from '../ui/IngredientIcon';
 import ProductImageFallback from '../ui/ProductImageFallback';
 import { getCartItemUnitPrice, getCartTotal, getCartItemDiscount, getCartItemListUnitPrice } from '../../utils/cartTotals';
+import { cartSavings } from '../../utils/cartDiscounts';
 
 const fmt = (n) => n.toLocaleString('es-CL');
 
 const CartSummary = ({ cartItems, onUpdateQty, onRemove, onEditItem, onCheckout, isOpen, orderingBlocked = false, logoUrl = null, ctaLabel = 'Continuar con mis datos', submitting = false }) => {
   const [previewImage, setPreviewImage] = useState(null);
   const total = getCartTotal(cartItems);
+  const savings = cartSavings(cartItems);
 
   if (cartItems.length === 0) {
     return (
@@ -142,6 +144,9 @@ const CartSummary = ({ cartItems, onUpdateQty, onRemove, onEditItem, onCheckout,
               <span className="font-bold text-gray-900 text-base">Total a pagar</span>
               <span className="font-black text-gray-900 text-xl">${fmt(total)}</span>
             </div>
+            {savings > 0 && (
+              <p className="mt-1 text-sm font-semibold text-green-600">Ahorras ${fmt(savings)} con productos en oferta</p>
+            )}
             <p className="text-xs text-gray-400 mt-1">IVA incluido</p>
           </div>
 

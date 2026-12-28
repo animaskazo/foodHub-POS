@@ -1,5 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { getStoreAvailability } from "../_shared/storeAvailability.ts";
+import { DISCOUNT_COLUMNS, discountInfoOf, discountLabel, resolveDiscount } from "../_shared/discounts.js";
+
+// Columnas de descuento sin espacios para la URL de PostgREST.
+const DISCOUNT_SELECT = DISCOUNT_COLUMNS.replace(/\s+/g, "");
 
 const corsHeaders = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 declare const Deno: any;
@@ -32,7 +36,7 @@ async function getContext(slug: string) {
   const categories = await db(`categories?organization_id=eq.${organization.id}&is_active=eq.true&show_in_whatsapp=eq.true&select=id`);
   const activeCatIds = categories.map((c: any) => c.id);
   
-  const rawProducts = await db(`products?organization_id=eq.${organization.id}&is_active=eq.true&status=eq.available&select=id,name,description,base_price,status,is_active,product_categories(category_id)&order=name.asc`);
+  const rawProducts = await db(`products?organization_id=eq.${organization.id}&is_active=eq.true&status=eq.available&select=id,name,description,base_price,status,is_active,${DISCOUNT_SELECT},product_categories(category_id,categories(is_active,${DISCOUNT_SELECT}))&order=name.asc`);
   const products: Product[] = rawProducts.filter((p: any) => 
     !p.product_categories?.length || 
     p.product_categories.some((pc: any) => activeCatIds.includes(pc.category_id))
@@ -42,6 +46,16 @@ async function getContext(slug: string) {
   const variants = ids.length ? await db(`variant_groups?product_id=in.(${ids.join(",")})&select=id,product_id,name,is_required,variant_options(id,name,price_modifier,is_active)`) : [];
   const ingredients = ids.length ? await db(`product_ingredients?product_id=in.(${ids.join(",")})&select=product_id,ingredients(name)`) : [];
   return { organization, branch, products, variants, ingredients };
+}
+
+// Descuento del canal WhatsApp: el del producto manda sobre el de sus categorías.
+// Se aplica al precio con variante (aquí no hay extras). Misma regla que la web y la app.
+function whatsappDiscount(product: any, unitPrice: number) {
+  return resolveDiscount({
+    product: discountInfoOf(product),
+    categories: (product.product_categories || []).map((row: any) => discountInfoOf(row.categories)).filter(Boolean),
+    unitPrice, channel: "whatsapp", now: new Date(),
+  });
 }
 function validateCart(input: unknown, context: Awaited<ReturnType<typeof getContext>>) {
   const requested = Array.isArray(input) ? input : [];
@@ -62,9 +76,11 @@ function validateCart(input: unknown, context: Awaited<ReturnType<typeof getCont
     });
     for (const group of productGroups) if (group.is_required && !options.some((option: any) => option.group.id === group.id)) throw new Error(`${product.name} requiere elegir ${group.name}.`);
     const taxRate = context.organization.default_tax_rate ? toNumber(context.organization.default_tax_rate) / 100 : 0.19;
-    const grossUnitPrice = toNumber(product.base_price) + options.reduce((sum: number, item: any) => sum + toNumber(item.option.price_modifier), 0);
+    const listUnitPrice = Math.max(0, Math.round(toNumber(product.base_price) + options.reduce((sum: number, item: any) => sum + toNumber(item.option.price_modifier), 0)));
+    const { discountAmount, source } = whatsappDiscount(product, listUnitPrice);
+    const grossUnitPrice = listUnitPrice - discountAmount;
     const netUnitPrice = Math.round(grossUnitPrice / (1 + taxRate));
-    return { product, quantity, notes: text(raw?.notes).slice(0, 280), options, netUnitPrice, grossUnitPrice };
+    return { product, quantity, notes: text(raw?.notes).slice(0, 280), options, netUnitPrice, grossUnitPrice, listUnitPrice, discountUnit: discountAmount, discountSource: source };
   });
 }
 async function askAgent(messages: unknown[], cart: unknown[], context: Awaited<ReturnType<typeof getContext>>, phone?: string) {
@@ -76,7 +92,14 @@ async function askAgent(messages: unknown[], cart: unknown[], context: Awaited<R
       name: product.name, 
       description: product.description, 
       ingredients: prodIngs.length > 0 ? prodIngs.join(", ") : undefined,
-      price: toNumber(product.base_price), 
+      ...(() => {
+        const base = Math.round(toNumber(product.base_price));
+        const { discountAmount } = whatsappDiscount(product, base);
+        const info = discountInfoOf(product) && discountAmount ? discountInfoOf(product) : null;
+        return discountAmount
+          ? { price: base - discountAmount, original_price: base, offer: info ? discountLabel(info) : "en oferta" }
+          : { price: base };
+      })(),
       variants: context.variants.filter((group: any) => group.product_id === product.id).map((group: any) => ({ id: group.id, name: group.name, required: group.is_required, options: group.variant_options?.filter((option: any) => option.is_active).map((option: any) => ({ id: option.id, name: option.name, price_modifier: toNumber(option.price_modifier) })) })) 
     };
   });
@@ -143,7 +166,7 @@ ${hasOwnDelivery
     : `- Este local NO hace delivery. Solo puedes tomar pedidos para retiro en el local.`}
 
 INSTRUCCIONES DEL CARRITO:
-La carta adjunta es la única fuente de productos, precios y opciones. Nunca inventes productos, precios ni disponibilidad. Ayuda a armar el pedido y pregunta lo mínimo necesario por variantes obligatorias. Devuelve el carrito completo; conserva productos ya presentes salvo que el cliente pida cambiarlos. NUNCA calcules sumas ni el total del pedido, el sistema lo hará automáticamente. SIEMPRE que menciones o recomiendes un producto o variante, debes mostrar su precio exacto entre paréntesis. No confirmes ni cobres: la aplicación lo hace después.
+La carta adjunta es la única fuente de productos, precios y opciones. Si un producto trae original_price está en oferta: menciona su precio rebajado (price) y que antes costaba original_price; con variantes la rebaja también aplica y el sistema calcula el valor final. Nunca inventes productos, precios ni disponibilidad. Ayuda a armar el pedido y pregunta lo mínimo necesario por variantes obligatorias. Devuelve el carrito completo; conserva productos ya presentes salvo que el cliente pida cambiarlos. NUNCA calcules sumas ni el total del pedido, el sistema lo hará automáticamente. SIEMPRE que menciones o recomiendes un producto o variante, debes mostrar su precio exacto entre paréntesis. No confirmes ni cobres: la aplicación lo hace después.
 
 VENTA CRUZADA Y CIERRE:
 Cuando el cliente termine de pedir, recomiéndale UNA sola vez un complemento lógico de la carta que no haya pedido (por ejemplo, una bebida o papas fritas), con su precio exacto. No insistas si ya lo rechazó.
@@ -236,7 +259,13 @@ async function confirmOrder(cart: unknown, customer: any, delivery: any, context
 
   const orderRows = await db("orders", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ organization_id: context.organization.id, branch_id: context.branch.id, customer_id: customerId || null, order_type: orderType, delivery_type: deliveryType, delivery_address: deliveryAddress, delivery_fee: deliveryFee, status: "pending", customer_name: customerName, customer_phone: phone, notes: text(customer?.notes).slice(0, 280), subtotal: netTotal, tax_amount: taxAmount, total: grossTotal }) });
   const order = orderRows[0];
-  const orderItems = items.map((item) => ({ order_id: order.id, product_id: item.product.id, product_name: item.product.name, quantity: item.quantity, unit_price: item.grossUnitPrice, total_price: item.grossUnitPrice * item.quantity, notes: item.notes || null }));
+  const orderItems = items.map((item) => ({
+    order_id: order.id, product_id: item.product.id, product_name: item.product.name, quantity: item.quantity,
+    unit_price: item.grossUnitPrice, total_price: item.grossUnitPrice * item.quantity, notes: item.notes || null,
+    original_unit_price: item.discountUnit ? item.listUnitPrice : null,
+    discount_amount: item.discountUnit * item.quantity,
+    discount_source: item.discountUnit ? item.discountSource : null,
+  }));
   await db("order_items", { method: "POST", body: JSON.stringify(orderItems) });
   const variants = items.flatMap((item, index) => item.options.map((selected: any) => ({ order_item_id: "", itemIndex: index, variant_group_id: selected.group.id, variant_option_id: selected.option.id, variant_group_name: selected.group.name, variant_option_name: selected.option.name, price_modifier: toNumber(selected.option.price_modifier) })));
   if (variants.length) { const createdItems = await db(`order_items?order_id=eq.${order.id}&select=id,product_id&order=created_at.asc`); const rows = variants.map(({ itemIndex, ...variant }: any) => ({ ...variant, order_item_id: createdItems[itemIndex]?.id })).filter((variant: any) => variant.order_item_id); if (rows.length) await db("order_item_variants", { method: "POST", body: JSON.stringify(rows) }); }
@@ -253,13 +282,14 @@ async function confirmOrder(cart: unknown, customer: any, delivery: any, context
       delivery_address: deliveryAddress,
       customer_name: customerName,
       total: grossTotal,
-      subtotal: netTotal,
+      subtotal: itemsTotal,
       delivery_fee: deliveryFee,
       payment_method: "cash",
       items: items.map(item => ({
         product_name: item.product.name,
         quantity: item.quantity,
         total_price: item.grossUnitPrice * item.quantity,
+        original_total_price: item.listUnitPrice * item.quantity,
         image_url: null,
       })),
       branch: {
@@ -295,13 +325,14 @@ async function confirmOrder(cart: unknown, customer: any, delivery: any, context
     customer_name: customerName,
     customer_phone: phone,
     total: grossTotal,
-    subtotal: netTotal,
+    subtotal: itemsTotal,
     payment_method: 'cash',
     notes: text((context as any).notes) || null,
     items: items.map(item => ({
       product_name: item.product.name,
       quantity: item.quantity,
       total_price: item.grossUnitPrice * item.quantity,
+      original_total_price: item.listUnitPrice * item.quantity,
     })),
     organization: {
       id: context.organization.id,
@@ -346,7 +377,7 @@ Deno.serve(async (request) => {
         store_open: availability.open, 
         delivery_type: reply.delivery_type, 
         delivery_address: reply.delivery_address, 
-        cart: validCart.map((item) => ({ product_id: item.product.id, name: item.product.name, quantity: item.quantity, notes: item.notes, variant_option_ids: item.options.map((option: any) => option.option.id), unit_price: item.grossUnitPrice })) 
+        cart: validCart.map((item) => ({ product_id: item.product.id, name: item.product.name, quantity: item.quantity, notes: item.notes, variant_option_ids: item.options.map((option: any) => option.option.id), unit_price: item.grossUnitPrice, original_unit_price: item.discountUnit ? item.listUnitPrice : null })) 
       }); 
     }
     if (body.action === "confirm") return json(await confirmOrder(body.cart, body.customer, body.delivery, context));
